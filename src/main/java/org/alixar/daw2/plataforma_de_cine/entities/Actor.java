@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * La clase Actor representa a un actor en la plataforma de cine.
- * Contiene información sobre el nombre, apellidos, fecha de nacimiento y nacionalidad del actor (prueba de que va el push).
+ * Contiene información sobre el nombre, apellidos, fecha de nacimiento y nacionalidad del actor.
  * Además, mantiene una relación ManyToMany con la entidad Pelicula, representando las películas en las que ha participado.
  */
 @Entity
