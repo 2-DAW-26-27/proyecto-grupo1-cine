@@ -16,22 +16,73 @@
         <p th:text="${errorMessage}"></p>
     </div>
 
-    <p th:if="${listActores != null and #lists.isEmpty(listActores)}" class="mt-3" th:text="#{msg.actor.empty}"></p>
+    <form th:action="@{/actores}" method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="text" name="nombre" th:value="${nombre}" class="form-control"
+                   th:placeholder="#{msg.actor.nombre}"/>
+        </div>
+        <div class="col-auto">
+            <select name="nacionalidad" class="form-select">
+                <option value="" th:text="#{msg.actor.nacionalidad} + ': ' + #{msg.common.all}"></option>
+                <option th:each="n : ${listNacionalidades}" th:value="${n}" th:text="${n}"
+                        th:selected="${n == nacionalidad}"></option>
+            </select>
+        </div>
+        <input type="hidden" name="sortField" th:value="${sortField}"/>
+        <input type="hidden" name="sortDir" th:value="${sortDir}"/>
+        <input type="hidden" name="size" th:value="${pageActores?.size}"/>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary" th:text="#{msg.common.search}">Buscar</button>
+            <a th:href="@{/actores}" class="btn btn-outline-secondary" th:text="#{msg.common.clear}">Limpiar</a>
+        </div>
+    </form>
 
-    <table th:if="${listActores != null and !#lists.isEmpty(listActores)}" class="table table-bordered mt-3 align-middle">
+    <p th:if="${pageActores != null and pageActores.totalElements == 0}" class="mt-3" th:text="#{msg.actor.empty}"></p>
+
+    <table th:if="${pageActores != null and !pageActores.content.isEmpty()}" class="table table-bordered mt-3 align-middle">
         <thead>
         <tr>
-            <th th:text="#{msg.actor.id}"></th>
-            <th th:text="#{msg.actor.nombre}"></th>
-            <th th:text="#{msg.actor.apellidos}"></th>
-            <th th:text="#{msg.actor.fechaNacimiento}"></th>
-            <th th:text="#{msg.actor.nacionalidad}"></th>
+            <th>
+                <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
+                    sortField='id',
+                    sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.actor.id}"></a>
+                <span th:if="${sortField == 'id'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+            </th>
+            <th>
+                <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
+                    sortField='nombre',
+                    sortDir=${sortField == 'nombre' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.actor.nombre}"></a>
+                <span th:if="${sortField == 'nombre'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+            </th>
+            <th>
+                <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
+                    sortField='primerApellido',
+                    sortDir=${sortField == 'primerApellido' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.actor.apellidos}"></a>
+                <span th:if="${sortField == 'primerApellido'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+            </th>
+            <th>
+                <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
+                    sortField='fechaNacimiento',
+                    sortDir=${sortField == 'fechaNacimiento' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.actor.fechaNacimiento}"></a>
+                <span th:if="${sortField == 'fechaNacimiento'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+            </th>
+            <th>
+                <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
+                    sortField='nacionalidad',
+                    sortDir=${sortField == 'nacionalidad' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.actor.nacionalidad}"></a>
+                <span th:if="${sortField == 'nacionalidad'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+            </th>
             <th th:text="#{msg.actor.peliculas}"></th>
             <th th:text="#{msg.actor.actions}"></th>
         </tr>
         </thead>
         <tbody>
-        <tr th:each="actor : ${listActores}">
+        <tr th:each="actor : ${pageActores?.content}">
             <td th:text="${actor.id}"></td>
             <td th:text="${actor.nombre}"></td>
             <td th:text="${actor.primerApellido + ' ' + (actor.segundoApellido != null ? actor.segundoApellido : '')}"></td>
@@ -57,6 +108,15 @@
         </tr>
         </tbody>
     </table>
+
+    <nav th:if="${pageActores != null and pageActores.totalPages > 1}" class="mt-2">
+        <a th:each="i : ${#numbers.sequence(0, pageActores.totalPages - 1)}"
+           th:href="@{/actores(page=${i}, size=${pageActores.size}, nombre=${nombre}, nacionalidad=${nacionalidad},
+                    sortField=${sortField}, sortDir=${sortDir})}"
+           th:text="${i + 1}"
+           class="btn btn-sm btn-outline-primary me-1"
+           th:classappend="${i == pageActores.number} ? 'active'"></a>
+    </nav>
 
     <a th:href="@{/actores/new}" class="btn btn-success mt-3" th:text="#{msg.actor.add}"></a>
     <a th:href="@{/}" class="btn btn-secondary mt-3" th:text="#{msg.actor.returnback}"></a>

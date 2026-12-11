@@ -1,5 +1,11 @@
 package org.alixar.daw2.plataforma_de_cine.controllers;
 
+import org.alixar.daw2.plataforma_de_cine.repositories.PeliculaSpecifications;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import jakarta.validation.Valid;
 import org.alixar.daw2.plataforma_de_cine.entities.Pelicula;
 import org.alixar.daw2.plataforma_de_cine.repositories.ActorRepository;
@@ -45,24 +51,44 @@ public class PeliculaController {
     private MessageSource messageSource;
 
     /**
-     * Lista todas las películas registradas y las pasa al modelo para la vista.
-     *
-     * @param model Objeto del modelo para pasar datos a la vista.
-     * @param locale Objeto de localización para mensajes internacionales.
-     * @return Nombre de la plantilla Thymeleaf del listado de películas.
+     * Lista con búsqueda, ordenación y paginación.
      */
     @GetMapping
-    public String listPeliculas(Model model, Locale locale) {
-        logger.info("Solicitando la lista de todas las películas...");
-        List<Pelicula> listPeliculas = null;
-        try {
-            listPeliculas = peliculaRepository.findAll();
-            logger.info("Se han cargado {} películas.", listPeliculas.size());
-        } catch (DataAccessException e) {
-            logger.error("Error al listar las películas: {}", e.getMessage());
-            model.addAttribute("errorMessage", messageSource.getMessage("msg.pelicula-controller.list.error", null, locale));
+    public String listPeliculas(
+            @RequestParam(required = false) String titulo,
+            @RequestParam(required = false) Boolean mayorEdad,
+            @RequestParam(defaultValue = "titulo") String sortField,
+            @RequestParam(defaultValue = "asc") String sortDir,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Model model, Locale locale) {
+        // Validamos los valores que llegan por la URL
+        if (!List.of("id", "titulo", "fechaEstreno", "mayorEdad").contains(sortField)) {
+            sortField = "titulo";
         }
-        model.addAttribute("listPeliculas", listPeliculas);
+        sortDir = sortDir.equalsIgnoreCase("desc") ? "desc" : "asc";
+        page = Math.max(page, 0);
+        size = Math.max(size, 1);
+
+        logger.info("Listando peliculas: titulo={}, mayorEdad={}, sort={} {}, page={}",
+                titulo, mayorEdad, sortField, sortDir, page);
+        Page<Pelicula> pagePeliculas = null;
+        try {
+            Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortField);
+            Pageable pageable = PageRequest.of(page, size, sort);
+            Specification<Pelicula> spec = PeliculaSpecifications.hasTitulo(titulo)
+                    .and(PeliculaSpecifications.hasMayorEdad(mayorEdad));
+            pagePeliculas = peliculaRepository.findAll(spec, pageable);
+        } catch (DataAccessException e) {
+            logger.error("Error al listar peliculas: {}", e.getMessage());
+            model.addAttribute("errorMessage",
+                    messageSource.getMessage("msg.pelicula-controller.list.error", null, locale));
+        }
+        model.addAttribute("pagePeliculas", pagePeliculas);
+        model.addAttribute("titulo", titulo);
+        model.addAttribute("mayorEdad", mayorEdad);
+        model.addAttribute("sortField", sortField);
+        model.addAttribute("sortDir", sortDir);
         return "peliculas";
     }
 

@@ -16,24 +16,71 @@
         <p th:text="${errorMessage}"></p>
     </div>
 
-    <p th:if="${listPeliculas != null and #lists.isEmpty(listPeliculas)}" class="mt-3" th:text="#{msg.pelicula.empty}"></p>
+    <form th:action="@{/peliculas}" method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="text" name="titulo" th:value="${titulo}" class="form-control"
+                   th:placeholder="#{msg.pelicula.titulo}"/>
+        </div>
+        <div class="col-auto">
+            <select name="mayorEdad" class="form-select">
+                <option value="" th:text="#{msg.pelicula.mayorEdad} + ': ' + #{msg.common.all}"></option>
+                <option value="true" th:text="#{msg.pelicula.mayorEdad} + ': ' + #{msg.common.yes}"
+                        th:selected="${mayorEdad != null and mayorEdad}"></option>
+                <option value="false" th:text="#{msg.pelicula.mayorEdad} + ': ' + #{msg.common.no}"
+                        th:selected="${mayorEdad != null and !mayorEdad}"></option>
+            </select>
+        </div>
+        <input type="hidden" name="sortField" th:value="${sortField}"/>
+        <input type="hidden" name="sortDir" th:value="${sortDir}"/>
+        <input type="hidden" name="size" th:value="${pagePeliculas?.size}"/>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary" th:text="#{msg.common.search}">Buscar</button>
+            <a th:href="@{/peliculas}" class="btn btn-outline-secondary" th:text="#{msg.common.clear}">Limpiar</a>
+        </div>
+    </form>
 
-    <div class="table-responsive" th:if="${listPeliculas != null and !#lists.isEmpty(listPeliculas)}">
+    <p th:if="${pagePeliculas != null and pagePeliculas.totalElements == 0}" class="mt-3" th:text="#{msg.pelicula.empty}"></p>
+
+    <div class="table-responsive" th:if="${pagePeliculas != null and !pagePeliculas.content.isEmpty()}">
         <table class="table table-bordered mt-3 align-middle">
             <thead>
             <tr>
-                <th th:text="#{msg.pelicula.id}"></th>
-                <th th:text="#{msg.pelicula.titulo}"></th>
+                <th>
+                    <a th:href="@{/peliculas(titulo=${titulo}, mayorEdad=${mayorEdad}, size=${pagePeliculas?.size},
+                    sortField='id',
+                    sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                       th:text="#{msg.pelicula.id}"></a>
+                    <span th:if="${sortField == 'id'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                </th>
+                <th>
+                    <a th:href="@{/peliculas(titulo=${titulo}, mayorEdad=${mayorEdad}, size=${pagePeliculas?.size},
+                    sortField='titulo',
+                    sortDir=${sortField == 'titulo' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                       th:text="#{msg.pelicula.titulo}"></a>
+                    <span th:if="${sortField == 'titulo'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                </th>
                 <th th:text="#{msg.pelicula.sinopsis}"></th>
-                <th class="text-nowrap" th:text="#{msg.pelicula.fechaEstreno}"></th>
-                <th class="text-nowrap" th:text="#{msg.pelicula.mayorEdad}"></th>
+                <th class="text-nowrap">
+                    <a th:href="@{/peliculas(titulo=${titulo}, mayorEdad=${mayorEdad}, size=${pagePeliculas?.size},
+                    sortField='fechaEstreno',
+                    sortDir=${sortField == 'fechaEstreno' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                       th:text="#{msg.pelicula.fechaEstreno}"></a>
+                    <span th:if="${sortField == 'fechaEstreno'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                </th>
+                <th class="text-nowrap">
+                    <a th:href="@{/peliculas(titulo=${titulo}, mayorEdad=${mayorEdad}, size=${pagePeliculas?.size},
+                    sortField='mayorEdad',
+                    sortDir=${sortField == 'mayorEdad' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                       th:text="#{msg.pelicula.mayorEdad}"></a>
+                    <span th:if="${sortField == 'mayorEdad'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                </th>
                 <th th:text="#{msg.pelicula.imagen}"></th>
                 <th th:text="#{msg.pelicula.actores}"></th>
                 <th th:text="#{msg.pelicula.actions}"></th>
             </tr>
             </thead>
             <tbody>
-            <tr th:each="pelicula : ${listPeliculas}">
+            <tr th:each="pelicula : ${pagePeliculas?.content}">
                 <td th:text="${pelicula.id}"></td>
                 <td class="text-nowrap" th:text="${pelicula.titulo}"></td>
                 <td style="min-width: 260px;" th:text="${pelicula.sinopsis}"></td>
@@ -68,6 +115,15 @@
             </tbody>
         </table>
     </div>
+
+    <nav th:if="${pagePeliculas != null and pagePeliculas.totalPages > 1}" class="mt-2">
+        <a th:each="i : ${#numbers.sequence(0, pagePeliculas.totalPages - 1)}"
+           th:href="@{/peliculas(page=${i}, size=${pagePeliculas.size}, titulo=${titulo}, mayorEdad=${mayorEdad},
+                    sortField=${sortField}, sortDir=${sortDir})}"
+           th:text="${i + 1}"
+           class="btn btn-sm btn-outline-primary me-1"
+           th:classappend="${i == pagePeliculas.number} ? 'active'"></a>
+    </nav>
 
     <a th:href="@{/peliculas/new}" class="btn btn-success mt-3" th:text="#{msg.pelicula.add}"></a>
     <a th:href="@{/}" class="btn btn-secondary mt-3" th:text="#{msg.pelicula.returnback}"></a>
