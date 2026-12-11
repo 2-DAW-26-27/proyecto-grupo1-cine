@@ -63,3 +63,21 @@ VALUES (1, '2026-11-20', '11:30:00', 6.50, TRUE, 5, 2),
        (6, '2026-11-21', '17:30:00', 8.00, FALSE, 2, 3),
        (7, '2026-11-21', '20:00:00', 9.00, FALSE, 1, 1),
        (8, '2026-11-21', '22:30:00', 9.00, FALSE, 4, 4);
+
+
+INSERT IGNORE INTO roles (id, name) VALUES
+(1, 'ROLE_ADMIN'),
+(2, 'ROLE_MANAGER'),
+(3, 'ROLE_USER');
+
+INSERT IGNORE INTO users
+(id, email, password, enabled, first_name, last_name, image, created_date, last_modified_date, last_password_change_date)
+VALUES
+(1, 'admin@cine.es', '$2b$12$FVRijCavVZ7Qt15.CQssHe9m/6eLAdjAv0PiOKFIjMU161wApxzye', true, 'Admin', 'Cine', '/images/admin.jpg', NOW(), NOW(), NOW()),
+(2, 'manager@cine.es', '$2b$12$FVRijCavVZ7Qt15.CQssHe9m/6eLAdjAv0PiOKFIjMU161wApxzye', true, 'Manager', 'Cine', '/images/manager.jpg', NOW(), NOW(), NOW()),
+(3, 'usuario@cine.es', '$2b$12$FVRijCavVZ7Qt15.CQssHe9m/6eLAdjAv0PiOKFIjMU161wApxzye', true, 'Usuario', 'Cine', '/images/user.jpg', NOW(), NOW(), NOW());
+
+INSERT IGNORE INTO user_roles (user_id, role_id) VALUES
+(1, 1),
+(2, 2),
+(3, 3);
