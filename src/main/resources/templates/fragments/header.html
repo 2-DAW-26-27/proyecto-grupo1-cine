@@ -32,17 +32,16 @@
                         <a class="nav-link"
                            th:href="@{/salas}" th:text="#{msg.salas}"></a>
                     </li>
-                    <li class="nav-item">
+                    <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                         <a class="nav-link"
                            th:href="@{/encargados}" th:text="#{msg.encargados}"></a>
                     </li>
-                    <li class="nav-item">
+                    <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
                         <a class="nav-link"
                            th:href="@{/proyectores}" th:text="#{msg.proyectores}"></a>
                     </li>
                 </ul>
 
-                <!-- Usuario autenticado, Login / Logout y selector de idioma -->
                 <div class="d-flex flex-wrap align-items-center gap-3">
                     <span class="navbar-text text-light" sec:authorize="isAuthenticated()">
                         <span th:text="#{spring.security.ui.login.welcome}">Bienvenido</span>,
