@@ -71,9 +71,9 @@ CREATE TABLE IF NOT EXISTS pelicula_actor
 
 
 CREATE TABLE IF NOT EXISTS users (
-                                     id BIGINT PRIMARY KEY AUTO_INCREMENT,
-                                     email VARCHAR(100) UNIQUE NOT NULL,
-    password VARCHAR(100) NOT NULL,
+id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password VARCHAR(100)  NULL,
     enabled BOOLEAN NOT NULL,
     first_name VARCHAR(50) NOT NULL,
     last_name VARCHAR(50) NOT NULL,
@@ -84,14 +84,28 @@ CREATE TABLE IF NOT EXISTS users (
     );
 
 CREATE TABLE IF NOT EXISTS roles (
-                                     id BIGINT PRIMARY KEY AUTO_INCREMENT,
-                                     name VARCHAR(50) UNIQUE NOT NULL
+id BIGINT PRIMARY KEY AUTO_INCREMENT,
+name VARCHAR(50) UNIQUE NOT NULL
     );
 
 CREATE TABLE IF NOT EXISTS user_roles (
-                                          user_id BIGINT NOT NULL,
-                                          role_id BIGINT NOT NULL,
-                                          PRIMARY KEY (user_id, role_id),
+user_id BIGINT NOT NULL,
+role_id BIGINT NOT NULL,
+PRIMARY KEY (user_id, role_id),
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     FOREIGN KEY (role_id) REFERENCES roles (id) ON DELETE CASCADE
+    );
+
+CREATE TABLE IF NOT EXISTS user_identities (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    provider VARCHAR(50) NOT NULL,
+    provider_user_id VARCHAR(100) NOT NULL,
+    provider_username VARCHAR(100),
+    email VARCHAR(150),
+    avatar_url VARCHAR(500),
+    linked_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_login_at TIMESTAMP NULL,
+    user_id BIGINT NOT NULL,
+    UNIQUE KEY uk_provider_user (provider, provider_user_id),
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
     );
