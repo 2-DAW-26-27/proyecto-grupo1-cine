@@ -1,5 +1,7 @@
 package org.alixar.daw2.plataforma_de_cine.config;
 
+import org.alixar.daw2.plataforma_de_cine.handlers.CustomOAuth2FailureHandler;
+import org.alixar.daw2.plataforma_de_cine.handlers.CustomOAuth2SuccessHandler;
 import org.alixar.daw2.plataforma_de_cine.services.CustomUserDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,9 +19,16 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
+    private final CustomOAuth2SuccessHandler customOAuth2SuccessHandler;
+    private final CustomOAuth2FailureHandler customOAuth2FailureHandler;
 
-    public SecurityConfig(CustomUserDetailsService userDetailsService) {
+    public SecurityConfig(
+            CustomUserDetailsService userDetailsService,
+            CustomOAuth2SuccessHandler customOAuth2SuccessHandler,
+            CustomOAuth2FailureHandler customOAuth2FailureHandler) {
         this.userDetailsService = userDetailsService;
+        this.customOAuth2SuccessHandler = customOAuth2SuccessHandler;
+        this.customOAuth2FailureHandler = customOAuth2FailureHandler;
     }
 
     @Bean
@@ -39,8 +48,8 @@ public class SecurityConfig {
         http
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
-                        // Recursos estáticos, login y errores públicos
-                        .requestMatchers("/css/**", "/js/**", "/images/**", "/uploads/**", "/login", "/error", "/error/**").permitAll()
+                        // Recursos estáticos, login, registro y errores públicos
+                        .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/uploads/**", "/login", "/register", "/register/**", "/error", "/error/**").permitAll()
                         // Portada pública (si tampoco quieres que se vea sin login, quita "/" de aquí)
                         .requestMatchers("/").permitAll()
                         // Solo ADMIN
@@ -49,7 +58,7 @@ public class SecurityConfig {
                         .requestMatchers("/proyectores/**").hasAnyRole("ADMIN", "MANAGER")
                         // Operaciones de escritura / gestión
                         .requestMatchers("/**/new", "/**/edit", "/**/delete", "/**/save", "/**/update").hasAnyRole("ADMIN", "MANAGER")
-                        // Cualquier otra vista (como /sesiones, /peliculas, /actores, /salas) exige estar autenticado
+                        // Cualquier otra vista (como /sesiones, /peliculas, /actores, /salas, /accounts) exige estar autenticado
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
@@ -60,6 +69,11 @@ public class SecurityConfig {
                         .defaultSuccessUrl("/", true)
                         .failureUrl("/login?error")
                         .permitAll()
+                )
+                .oauth2Login(oauth2 -> oauth2
+                        .loginPage("/login")
+                        .successHandler(customOAuth2SuccessHandler)
+                        .failureHandler(customOAuth2FailureHandler)
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
