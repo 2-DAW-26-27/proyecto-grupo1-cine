@@ -24,3 +24,74 @@ main {
     padding: 1rem 0;
     text-align: center;
 }
+
+/* Autenticación y OAuth2 (Login, Registro y Cuentas vinculadas) ---- */
+.auth-card {
+    max-width: 460px;
+    width: 100%;
+    margin: 0 auto;
+    border: 1px solid #dee2e6;
+    border-radius: 0.75rem;
+}
+
+.auth-divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    color: #6c757d;
+    font-size: 0.875rem;
+    margin: 1.25rem 0;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.auth-divider:not(:empty)::before {
+    margin-right: 0.75rem;
+}
+
+.auth-divider:not(:empty)::after {
+    margin-left: 0.75rem;
+}
+
+.btn-oauth2 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    font-weight: 500;
+    padding: 0.55rem 1rem;
+    border-radius: 0.5rem;
+    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.btn-microsoft {
+    background-color: #ffffff;
+    color: #2f2f2f;
+    border: 1px solid #8c8c8c;
+}
+
+.btn-microsoft:hover,
+.btn-microsoft:focus {
+    background-color: #f3f2f1;
+    color: #1f1f1f;
+    border-color: #5e5e5e;
+}
+
+.provider-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.oauth-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #dee2e6;
+}

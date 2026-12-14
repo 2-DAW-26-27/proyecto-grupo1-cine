@@ -4,17 +4,19 @@
 <body class="d-flex flex-column h-100">
 <header th:replace="~{fragments/header :: header}"></header>
 
-<main class="flex-shrink-0">
-    <div class="container">
-        <h1 class="mt-5" th:text="#{spring.security.ui.login.title}"></h1>
-        <div class="row justify-content-center">
-            <div class="col-md-6">
+<main class="flex-shrink-0 contenido">
+    <div class="container py-4">
+        <div class="card shadow-sm auth-card">
+            <div class="card-body p-4">
+                <h1 class="h3 text-center mb-4" th:text="#{spring.security.ui.login.title}"></h1>
+
                 <div th:if="${param.error}" class="alert alert-danger" th:text="#{spring.security.ui.login.error}"></div>
+                <div th:if="${oauth2Error}" class="alert alert-danger" th:text="${oauth2Error}"></div>
                 <div th:if="${param.logout}" class="alert alert-info" th:text="#{spring.security.ui.login.logout}"></div>
 
                 <form th:action="@{/login}" method="post" class="form-signin">
                     <div class="form-group mb-3">
-                        <label for="email" th:text="#{spring.security.ui.login.email}"></label>
+                        <label for="email" class="form-label" th:text="#{spring.security.ui.login.email}"></label>
                         <input type="email"
                                id="email"
                                name="email"
@@ -25,7 +27,7 @@
                     </div>
 
                     <div class="form-group mb-3">
-                        <label for="password" th:text="#{spring.security.ui.login.password}"></label>
+                        <label for="password" class="form-label" th:text="#{spring.security.ui.login.password}"></label>
                         <input type="password"
                                id="password"
                                name="password"
@@ -36,6 +38,18 @@
 
                     <button class="btn btn-primary w-100" type="submit" th:text="#{spring.security.ui.login.submit}"></button>
                 </form>
+
+                <div class="auth-divider">o</div>
+
+                <a th:href="@{/oauth2/authorization/microsoft}" class="btn btn-oauth2 btn-microsoft w-100">
+                    <svg class="provider-icon" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+                        <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+                        <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+                        <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+                    </svg>
+                    <span>Continuar con Microsoft</span>
+                </a>
             </div>
         </div>
     </div>

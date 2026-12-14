@@ -5,11 +5,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
-import org.alixar.daw2.plataforma_de_cine.controllers.RegistrationController;
 import org.alixar.daw2.plataforma_de_cine.entities.User;
 import org.alixar.daw2.plataforma_de_cine.oauth2.OAuth2UserInfo;
 import org.alixar.daw2.plataforma_de_cine.oauth2.OAuth2UserInfoFactory;
-import org.alixar.daw2.plataforma_de_cine.oauth2.PendingOAuth2Registration;
 import org.alixar.daw2.plataforma_de_cine.services.OAuth2AccountService;
 import org.alixar.daw2.plataforma_de_cine.services.SignInService;
 import org.springframework.security.core.Authentication;
@@ -25,7 +23,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
-    public static final String PENDING_REGISTRATION = "PENDING_OAUTH2_REGISTRATION";
     public static final String LINKING_USER_ID = "OAUTH2_LINKING_USER_ID";
     public static final String LINKING_ERROR_MESSAGE = "OAUTH2_LINKING_ERROR";
     public static final String LINKING_SUCCESS_MESSAGE = "OAUTH2_LINKING_SUCCESS";
@@ -66,12 +63,15 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
 
         Optional<User> user = accountService.resolveUser(info);
 
-        // Caso C: cuenta no registrada -> completar el registro
+        // Caso C: cuenta no registrada -> cerrar sesión temporal y devolver al login con error
         if (user.isEmpty()) {
             signInService.signOut(request, response);
             HttpSession newSession = request.getSession(true);
-            newSession.setAttribute(RegistrationController.PENDING_REGISTRATION, PendingOAuth2Registration.from(info));
-            response.sendRedirect("/register/oauth2");
+            newSession.setAttribute(
+                    CustomOAuth2FailureHandler.OAUTH2_ERROR_MESSAGE,
+                    "No existe ninguna cuenta registrada con este correo."
+            );
+            response.sendRedirect("/login");
             return;
         }
 
