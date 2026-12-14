@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Login')}"></head>
+<body class="d-flex flex-column h-100">
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="flex-shrink-0">
+    <div class="container">
+        <h1 class="mt-5" th:text="#{spring.security.ui.login.title}"></h1>
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div th:if="${param.error}" class="alert alert-danger" th:text="#{spring.security.ui.login.error}"></div>
+                <div th:if="${param.logout}" class="alert alert-info" th:text="#{spring.security.ui.login.logout}"></div>
+
+                <form th:action="@{/login}" method="post" class="form-signin">
+                    <div class="form-group mb-3">
+                        <label for="email" th:text="#{spring.security.ui.login.email}"></label>
+                        <input type="email"
+                               id="email"
+                               name="email"
+                               class="form-control"
+                               th:placeholder="#{spring.security.ui.login.email}"
+                               required
+                               autofocus>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="password" th:text="#{spring.security.ui.login.password}"></label>
+                        <input type="password"
+                               id="password"
+                               name="password"
+                               class="form-control"
+                               th:placeholder="#{spring.security.ui.login.password}"
+                               required>
+                    </div>
+
+                    <button class="btn btn-primary w-100" type="submit" th:text="#{spring.security.ui.login.submit}"></button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

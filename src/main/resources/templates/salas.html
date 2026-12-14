@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/head :: head('Plataforma de Cine - Salas')}"></head>
 <body>
 
@@ -12,7 +14,10 @@
 
         <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
 
-        <a th:href="@{/salas/new}" class="btn btn-primary mb-3" th:text="#{msg.sala.new}">Nueva sala</a>
+        <a th:href="@{/salas/new}"
+           class="btn btn-primary mb-3"
+           sec:authorize="hasAnyRole('ADMIN', 'MANAGER')"
+           th:text="#{msg.sala.new}">Nueva sala</a>
 
         <form th:action="@{/salas}" method="get" class="row g-2 mb-3">
             <div class="col-auto">
@@ -91,9 +96,9 @@
                 <td th:text="${sala.numeroSala}"></td>
                 <td th:text="${sala.capacidad}"></td>
                 <td th:text="${sala.tiene3D} ? '✓' : '✗'"></td>
-                <td th:text="${sala.encargado.nombre + ' ' + sala.encargado.primerApellido}"></td>
-                <td th:text="${sala.proyector.marca + ' ' + sala.proyector.modelo}"></td>
-                <td>
+                <td th:text="${sala.encargado != null ? sala.encargado.nombre + ' ' + sala.encargado.primerApellido : ''}"></td>
+                <td th:text="${sala.proyector != null ? sala.proyector.marca + ' ' + sala.proyector.modelo : ''}"></td>
+                <td sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
                     <a th:href="@{/salas/edit(id=${sala.id})}" class="btn btn-sm btn-primary"
                        th:text="#{msg.sala.edit}">Editar</a>
                     <form th:action="@{/salas/delete}" method="post" class="d-inline"
