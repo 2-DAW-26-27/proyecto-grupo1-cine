@@ -1,20 +1,18 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head (#{msg.actor.head-title})}"></head>
-<body>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head(#{msg.actor.head-title})}"></head>
+<body class="d-flex flex-column h-100">
 
 <header th:replace="~{fragments/header :: header}"></header>
 
-<main class="container contenido">
-    <h1 th:text="#{msg.actor.title}"></h1>
+<main class="flex-shrink-0 contenido">
+    <div class="container">
+        <h1 th:text="#{msg.actor.title}">Listado de Actores</h1>
 
-    <div th:if="${successMessage}" class="alert alert-success">
-        <p th:text="${successMessage}"></p>
-    </div>
-
-    <div th:if="${errorMessage}" class="alert alert-danger">
-        <p th:text="${errorMessage}"></p>
-    </div>
+        <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
 
     <form th:action="@{/actores}" method="get" class="row g-2 mb-3">
         <div class="col-auto">

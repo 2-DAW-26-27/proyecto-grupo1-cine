@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/head :: head('Plataforma de Cine - Sesiones')}"></head>
 <body>
 
@@ -12,7 +14,10 @@
 
         <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
 
-        <a th:href="@{/sesiones/new}" class="btn btn-primary mb-3" th:text="#{msg.sesion.new}">Nueva sesión</a>
+        <a th:href="@{/sesiones/new}"
+           class="btn btn-primary mb-3"
+           sec:authorize="hasAnyRole('ADMIN', 'MANAGER')"
+           th:text="#{msg.sesion.new}">Nueva sesión</a>
 
         <table class="table table-striped align-middle">
             <thead>
@@ -24,7 +29,7 @@
                 <th th:text="#{msg.sesion.am}">Mañana</th>
                 <th th:text="#{msg.sesion.sala}">Sala</th>
                 <th th:text="#{msg.sesion.pelicula}">Película</th>
-                <th th:text="#{msg.sesion.actions}">Acciones</th>
+                <th sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" th:text="#{msg.sesion.actions}">Acciones</th>
             </tr>
             </thead>
             <tbody>
@@ -36,7 +41,7 @@
                 <td th:text="${sesion.sesionAM} ? '✓' : '✗'"></td>
                 <td th:text="${sesion.sala.numeroSala}"></td>
                 <td th:text="${sesion.pelicula.titulo}"></td>
-                <td>
+                <td sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
                     <a th:href="@{/sesiones/edit(id=${sesion.id})}" class="btn btn-sm btn-primary"
                        th:text="#{msg.sesion.edit}">Editar</a>
                     <form th:action="@{/sesiones/delete}" method="post" class="d-inline"
@@ -48,7 +53,8 @@
                 </td>
             </tr>
             <tr th:if="${#lists.isEmpty(listSesiones)}">
-                <td colspan="8" class="text-center" th:text="#{msg.sesion.empty}">No hay sesiones</td>
+                <td th:attr="colspan=${#authorization.expression('hasAnyRole(''ADMIN'', ''MANAGER'')') ? 8 : 7}"
+                    class="text-center" th:text="#{msg.sesion.empty}">No hay sesiones</td>
             </tr>
             </tbody>
         </table>
