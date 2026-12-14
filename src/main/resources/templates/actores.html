@@ -14,59 +14,110 @@
         <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
         <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
 
-        <div class="table-responsive">
-            <table class="table table-bordered mt-3 align-middle">
-                <thead>
-                <tr>
-                    <th th:text="#{msg.actor.id}">ID</th>
-                    <th th:text="#{msg.actor.nombre}">Nombre</th>
-                    <th th:text="#{msg.actor.apellidos}">Apellidos</th>
-                    <th th:text="#{msg.actor.fechaNacimiento}">Fecha de nacimiento</th>
-                    <th th:text="#{msg.actor.nacionalidad}">Nacionalidad</th>
-                    <th th:text="#{msg.actor.peliculas}">Películas</th>
-                    <th sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" th:text="#{msg.actor.actions}">Acciones</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="actor : ${listActores}">
-                    <td th:text="${actor.id}"></td>
-                    <td th:text="${actor.nombre}"></td>
-                    <td th:text="${actor.primerApellido}"></td>
-                    <td th:text="${#temporals.format(actor.fechaNacimiento, 'dd/MM/yyyy')}"></td>
-                    <td th:text="${actor.nacionalidad}"></td>
-                    <td>
-                        <ul th:if="${actor.peliculas != null and !#lists.isEmpty(actor.peliculas)}" class="mb-0 ps-3">
-                            <li th:each="pelicula : ${actor.peliculas}" th:text="${pelicula.titulo}"></li>
-                        </ul>
-                    </td>
-                    <td class="text-nowrap" sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
-                        <a th:href="@{/actores/edit(id=${actor.id})}"
-                           class="btn btn-sm btn-primary"
-                           th:text="#{msg.actor.edit}">Editar</a>
-                        <form th:action="@{/actores/delete}" method="post" class="d-inline"
-                              th:onsubmit="'return confirm(\'' + #{msg.actor.delete.confirm} + '\');'">
-                            <input type="hidden" name="id" th:value="${actor.id}"/>
-                            <button type="submit"
-                                    class="btn btn-sm btn-danger"
-                                    th:text="#{msg.actor.delete}">Eliminar</button>
-                        </form>
-                    </td>
-                </tr>
-                <tr th:if="${listActores == null or #lists.isEmpty(listActores)}">
-                    <td th:attr="colspan=${#authorization.expression('hasAnyRole(''ADMIN'', ''MANAGER'')') ? 7 : 6}"
-                        class="text-center"
-                        th:text="#{msg.actor.empty}">No hay actores</td>
-                </tr>
-                </tbody>
-            </table>
+    <form th:action="@{/actores}" method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="text" name="nombre" th:value="${nombre}" class="form-control"
+                   th:placeholder="#{msg.actor.nombre}"/>
         </div>
+        <div class="col-auto">
+            <select name="nacionalidad" class="form-select">
+                <option value="" th:text="#{msg.actor.nacionalidad} + ': ' + #{msg.common.all}"></option>
+                <option th:each="n : ${listNacionalidades}" th:value="${n}" th:text="${n}"
+                        th:selected="${n == nacionalidad}"></option>
+            </select>
+        </div>
+        <input type="hidden" name="sortField" th:value="${sortField}"/>
+        <input type="hidden" name="sortDir" th:value="${sortDir}"/>
+        <input type="hidden" name="size" th:value="${pageActores?.size}"/>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary" th:text="#{msg.common.search}">Buscar</button>
+            <a th:href="@{/actores}" class="btn btn-outline-secondary" th:text="#{msg.common.clear}">Limpiar</a>
+        </div>
+    </form>
 
-        <a th:href="@{/actores/new}"
-           class="btn btn-success mt-3"
-           sec:authorize="hasAnyRole('ADMIN', 'MANAGER')"
-           th:text="#{msg.actor.new}">Nuevo Actor</a>
-        <a th:href="@{/}" class="btn btn-secondary mt-3" th:text="#{msg.actor.returnback}">Volver al inicio</a>
-    </div>
+    <p th:if="${pageActores != null and pageActores.totalElements == 0}" class="mt-3" th:text="#{msg.actor.empty}"></p>
+
+    <table th:if="${pageActores != null and !pageActores.content.isEmpty()}" class="table table-bordered mt-3 align-middle">
+        <thead>
+        <tr>
+            <th>
+                <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
+                    sortField='id',
+                    sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.actor.id}"></a>
+                <span th:if="${sortField == 'id'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+            </th>
+            <th>
+                <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
+                    sortField='nombre',
+                    sortDir=${sortField == 'nombre' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.actor.nombre}"></a>
+                <span th:if="${sortField == 'nombre'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+            </th>
+            <th>
+                <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
+                    sortField='primerApellido',
+                    sortDir=${sortField == 'primerApellido' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.actor.apellidos}"></a>
+                <span th:if="${sortField == 'primerApellido'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+            </th>
+            <th>
+                <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
+                    sortField='fechaNacimiento',
+                    sortDir=${sortField == 'fechaNacimiento' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.actor.fechaNacimiento}"></a>
+                <span th:if="${sortField == 'fechaNacimiento'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+            </th>
+            <th>
+                <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
+                    sortField='nacionalidad',
+                    sortDir=${sortField == 'nacionalidad' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                   th:text="#{msg.actor.nacionalidad}"></a>
+                <span th:if="${sortField == 'nacionalidad'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+            </th>
+            <th th:text="#{msg.actor.peliculas}"></th>
+            <th th:text="#{msg.actor.actions}"></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="actor : ${pageActores?.content}">
+            <td th:text="${actor.id}"></td>
+            <td th:text="${actor.nombre}"></td>
+            <td th:text="${actor.primerApellido + ' ' + (actor.segundoApellido != null ? actor.segundoApellido : '')}"></td>
+            <td th:text="${#temporals.format(actor.fechaNacimiento, 'dd/MM/yyyy')}"></td>
+            <td th:text="${actor.nacionalidad}"></td>
+            <td>
+                <span th:if="${#lists.isEmpty(actor.peliculas)}" th:text="#{msg.actor.noPeliculas}"></span>
+                <ul th:if="${!#lists.isEmpty(actor.peliculas)}" class="mb-0 ps-3">
+                    <li th:each="pelicula : ${actor.peliculas}" th:text="${pelicula.titulo}"></li>
+                </ul>
+            </td>
+            <td>
+                <a th:href="@{/actores/edit(id=${actor.id})}" class="btn btn-primary btn-sm" th:text="#{msg.actor.edit}"></a>
+                <form th:action="@{/actores/delete}" method="post" class="d-inline">
+                    <input type="hidden" name="id" th:value="${actor.id}"/>
+                    <button type="submit" class="btn btn-danger btn-sm"
+                            th:attr="data-confirm=#{msg.actor.confirm}"
+                            onclick="return confirm(this.dataset.confirm);"
+                            th:text="#{msg.actor.delete}">
+                    </button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <nav th:if="${pageActores != null and pageActores.totalPages > 1}" class="mt-2">
+        <a th:each="i : ${#numbers.sequence(0, pageActores.totalPages - 1)}"
+           th:href="@{/actores(page=${i}, size=${pageActores.size}, nombre=${nombre}, nacionalidad=${nacionalidad},
+                    sortField=${sortField}, sortDir=${sortDir})}"
+           th:text="${i + 1}"
+           class="btn btn-sm btn-outline-primary me-1"
+           th:classappend="${i == pageActores.number} ? 'active'"></a>
+    </nav>
+
+    <a th:href="@{/actores/new}" class="btn btn-success mt-3" th:text="#{msg.actor.add}"></a>
+    <a th:href="@{/}" class="btn btn-secondary mt-3" th:text="#{msg.actor.returnback}"></a>
 </main>
 
 <footer th:replace="~{fragments/footer :: footer}"></footer>
