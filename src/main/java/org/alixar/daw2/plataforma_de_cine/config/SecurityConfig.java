@@ -56,8 +56,13 @@ public class SecurityConfig {
                         .requestMatchers("/encargados/**").hasRole("ADMIN")
                         // ADMIN y MANAGER
                         .requestMatchers("/proyectores/**").hasAnyRole("ADMIN", "MANAGER")
-                        // Operaciones de escritura / gestión
-                        .requestMatchers("/**/new", "/**/edit", "/**/delete", "/**/save", "/**/update").hasAnyRole("ADMIN", "MANAGER")
+                        // Operaciones de escritura / gestión por recurso (sin doble '**')
+                        .requestMatchers(
+                                "/peliculas/new", "/peliculas/edit", "/peliculas/edit/**", "/peliculas/delete", "/peliculas/delete/**", "/peliculas/save", "/peliculas/update",
+                                "/sesiones/new", "/sesiones/edit", "/sesiones/edit/**", "/sesiones/delete", "/sesiones/delete/**", "/sesiones/save", "/sesiones/update",
+                                "/actores/new", "/actores/edit", "/actores/edit/**", "/actores/delete", "/actores/delete/**", "/actores/save", "/actores/update",
+                                "/salas/new", "/salas/edit", "/salas/edit/**", "/salas/delete", "/salas/delete/**", "/salas/save", "/salas/update"
+                        ).hasAnyRole("ADMIN", "MANAGER")
                         // Cualquier otra vista (como /sesiones, /peliculas, /actores, /salas, /accounts) exige estar autenticado
                         .anyRequest().authenticated()
                 )

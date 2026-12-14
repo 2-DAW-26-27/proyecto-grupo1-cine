@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/head :: head (#{msg.pelicula.head-title})}"></head>
 <body>
 
@@ -29,7 +30,7 @@
                 <th class="text-nowrap" th:text="#{msg.pelicula.mayorEdad}"></th>
                 <th th:text="#{msg.pelicula.imagen}"></th>
                 <th th:text="#{msg.pelicula.actores}"></th>
-                <th th:text="#{msg.pelicula.actions}"></th>
+                <th sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" th:text="#{msg.pelicula.actions}"></th>
             </tr>
             </thead>
             <tbody>
@@ -53,7 +54,7 @@
                             th:text="${actor.nombre + ' ' + actor.primerApellido}"></li>
                     </ul>
                 </td>
-                <td class="text-nowrap">
+                <td class="text-nowrap" sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
                     <a th:href="@{/peliculas/edit(id=${pelicula.id})}" class="btn btn-primary btn-sm" th:text="#{msg.pelicula.edit}"></a>
                     <form th:action="@{/peliculas/delete}" method="post" class="d-inline">
                         <input type="hidden" name="id" th:value="${pelicula.id}"/>
@@ -69,7 +70,10 @@
         </table>
     </div>
 
-    <a th:href="@{/peliculas/new}" class="btn btn-success mt-3" th:text="#{msg.pelicula.add}"></a>
+    <a th:href="@{/peliculas/new}"
+       class="btn btn-success mt-3"
+       sec:authorize="hasAnyRole('ADMIN', 'MANAGER')"
+       th:text="#{msg.pelicula.add}"></a>
     <a th:href="@{/}" class="btn btn-secondary mt-3" th:text="#{msg.pelicula.returnback}"></a>
 </main>
 
