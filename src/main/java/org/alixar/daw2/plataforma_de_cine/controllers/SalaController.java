@@ -1,5 +1,11 @@
 package org.alixar.daw2.plataforma_de_cine.controllers;
 
+import org.alixar.daw2.plataforma_de_cine.repositories.SalaSpecifications;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import jakarta.validation.Valid;
 import org.alixar.daw2.plataforma_de_cine.entities.Encargado;
 import org.alixar.daw2.plataforma_de_cine.entities.Proyector;
@@ -42,19 +48,45 @@ public class SalaController {
         this.messageSource = messageSource;
     }
 
+    /**
+     * Lista con búsqueda, ordenación y paginación.
+     */
     @GetMapping
-    public String listSalas(Model model, Locale locale) {
-        logger.info("Solicitando la lista de todas las salas...");
-        List<Sala> listSalas = null;
+    public String listSalas(
+            @RequestParam(required = false) Integer numero,
+            @RequestParam(required = false) Boolean tiene3D,
+            @RequestParam(defaultValue = "numeroSala") String sortField,
+            @RequestParam(defaultValue = "asc") String sortDir,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Model model, Locale locale) {
+        // Validamos los valores que llegan por la URL
+        if (!List.of("id", "numeroSala", "capacidad", "tiene3D", "encargado.nombre", "proyector.marca").contains(sortField)) {
+            sortField = "numeroSala";
+        }
+        sortDir = sortDir.equalsIgnoreCase("desc") ? "desc" : "asc";
+        page = Math.max(page, 0);
+        size = Math.max(size, 1);
+
+        logger.info("Listando salas: numero={}, tiene3D={}, sort={} {}, page={}",
+                numero, tiene3D, sortField, sortDir, page);
+        Page<Sala> pageSalas = null;
         try {
-            listSalas = salaRepository.findAll();
-            logger.info("Se han cargado {} salas.", listSalas.size());
+            Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortField);
+            Pageable pageable = PageRequest.of(page, size, sort);
+            Specification<Sala> spec = SalaSpecifications.hasNumero(numero)
+                    .and(SalaSpecifications.hasTiene3D(tiene3D));
+            pageSalas = salaRepository.findAll(spec, pageable);
         } catch (DataAccessException e) {
-            logger.error("Error al listar las salas: {}", e.getMessage());
+            logger.error("Error al listar salas: {}", e.getMessage());
             model.addAttribute("errorMessage",
                     messageSource.getMessage("msg.sala-controller.list.error", null, locale));
         }
-        model.addAttribute("listSalas", listSalas);
+        model.addAttribute("pageSalas", pageSalas);
+        model.addAttribute("numero", numero);
+        model.addAttribute("tiene3D", tiene3D);
+        model.addAttribute("sortField", sortField);
+        model.addAttribute("sortDir", sortDir);
         return "salas";
     }
 

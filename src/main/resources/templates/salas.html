@@ -14,20 +14,79 @@
 
         <a th:href="@{/salas/new}" class="btn btn-primary mb-3" th:text="#{msg.sala.new}">Nueva sala</a>
 
+        <form th:action="@{/salas}" method="get" class="row g-2 mb-3">
+            <div class="col-auto">
+                <input type="number" name="numero" th:value="${numero}" class="form-control"
+                       th:placeholder="#{msg.sala.numero}"/>
+            </div>
+            <div class="col-auto">
+                <select name="tiene3D" class="form-select">
+                    <option value="" th:text="#{msg.sala.tiene3D} + ': ' + #{msg.common.all}"></option>
+                    <option value="true" th:text="#{msg.sala.tiene3D} + ': ' + #{msg.common.yes}"
+                            th:selected="${tiene3D != null and tiene3D}"></option>
+                    <option value="false" th:text="#{msg.sala.tiene3D} + ': ' + #{msg.common.no}"
+                            th:selected="${tiene3D != null and !tiene3D}"></option>
+                </select>
+            </div>
+            <input type="hidden" name="sortField" th:value="${sortField}"/>
+            <input type="hidden" name="sortDir" th:value="${sortDir}"/>
+            <input type="hidden" name="size" th:value="${pageSalas?.size}"/>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary" th:text="#{msg.common.search}">Buscar</button>
+                <a th:href="@{/salas}" class="btn btn-outline-secondary" th:text="#{msg.common.clear}">Limpiar</a>
+            </div>
+        </form>
+
         <table class="table table-striped align-middle">
             <thead>
             <tr>
-                <th th:text="#{msg.sala.id}">ID</th>
-                <th th:text="#{msg.sala.numero}">Número</th>
-                <th th:text="#{msg.sala.capacidad}">Capacidad</th>
-                <th th:text="#{msg.sala.tiene3D}">3D</th>
-                <th th:text="#{msg.sala.encargado}">Encargado</th>
-                <th th:text="#{msg.sala.proyector}">Proyector</th>
+                <th>
+                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, size=${pageSalas?.size},
+                    sortField='id',
+                    sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                       th:text="#{msg.sala.id}">ID</a>
+                    <span th:if="${sortField == 'id'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                </th>
+                <th>
+                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, size=${pageSalas?.size},
+                    sortField='numeroSala',
+                    sortDir=${sortField == 'numeroSala' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                       th:text="#{msg.sala.numero}">Número</a>
+                    <span th:if="${sortField == 'numeroSala'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                </th>
+                <th>
+                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, size=${pageSalas?.size},
+                    sortField='capacidad',
+                    sortDir=${sortField == 'capacidad' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                       th:text="#{msg.sala.capacidad}">Capacidad</a>
+                    <span th:if="${sortField == 'capacidad'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                </th>
+                <th>
+                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, size=${pageSalas?.size},
+                    sortField='tiene3D',
+                    sortDir=${sortField == 'tiene3D' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                       th:text="#{msg.sala.tiene3D}">3D</a>
+                    <span th:if="${sortField == 'tiene3D'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                </th>
+                <th>
+                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, size=${pageSalas?.size},
+                    sortField='encargado.nombre',
+                    sortDir=${sortField == 'encargado.nombre' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                       th:text="#{msg.sala.encargado}">Encargado</a>
+                    <span th:if="${sortField == 'encargado.nombre'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                </th>
+                <th>
+                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, size=${pageSalas?.size},
+                    sortField='proyector.marca',
+                    sortDir=${sortField == 'proyector.marca' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                       th:text="#{msg.sala.proyector}">Proyector</a>
+                    <span th:if="${sortField == 'proyector.marca'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                </th>
                 <th th:text="#{msg.sala.actions}">Acciones</th>
             </tr>
             </thead>
             <tbody>
-            <tr th:each="sala : ${listSalas}">
+            <tr th:each="sala : ${pageSalas?.content}">
                 <td th:text="${sala.id}"></td>
                 <td th:text="${sala.numeroSala}"></td>
                 <td th:text="${sala.capacidad}"></td>
@@ -45,11 +104,20 @@
                     </form>
                 </td>
             </tr>
-            <tr th:if="${#lists.isEmpty(listSalas)}">
+            <tr th:if="${pageSalas != null and pageSalas.totalElements == 0}">
                 <td colspan="7" class="text-center" th:text="#{msg.sala.empty}">No hay salas</td>
             </tr>
             </tbody>
         </table>
+
+        <nav th:if="${pageSalas != null and pageSalas.totalPages > 1}" class="mt-2">
+            <a th:each="i : ${#numbers.sequence(0, pageSalas.totalPages - 1)}"
+               th:href="@{/salas(page=${i}, size=${pageSalas.size}, numero=${numero}, tiene3D=${tiene3D},
+                    sortField=${sortField}, sortDir=${sortDir})}"
+               th:text="${i + 1}"
+               class="btn btn-sm btn-outline-primary me-1"
+               th:classappend="${i == pageSalas.number} ? 'active'"></a>
+        </nav>
     </div>
 </main>
 
