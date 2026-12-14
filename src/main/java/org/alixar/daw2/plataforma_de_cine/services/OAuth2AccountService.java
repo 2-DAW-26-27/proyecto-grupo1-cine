@@ -6,6 +6,7 @@ import org.alixar.daw2.plataforma_de_cine.entities.UserIdentity;
 import org.alixar.daw2.plataforma_de_cine.oauth2.OAuth2UserInfo;
 import org.alixar.daw2.plataforma_de_cine.repositories.UserIdentityRepository;
 import org.alixar.daw2.plataforma_de_cine.repositories.UserRepository;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,7 +45,9 @@ public class OAuth2AccountService {
             UserIdentity identity = existingIdentity.get();
             updateIdentityMetadata(identity, info);
             userIdentityRepository.save(identity);
-            return Optional.of(identity.getUser());
+            User user = identity.getUser();
+            Hibernate.initialize(user);
+            return Optional.of(user);
         }
 
         // 2. Buscar usuario local por email si el proveedor garantiza que está verificado
@@ -61,7 +64,7 @@ public class OAuth2AccountService {
             }
         }
 
-        // 3. No existe coincidencia -> redirigir al registro OAuth2
+        // 3. No existe coincidencia -> devolver vacío
         return Optional.empty();
     }
 

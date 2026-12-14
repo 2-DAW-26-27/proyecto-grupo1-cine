@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Cuentas vinculadas')}"></head>
+<body class="d-flex flex-column h-100">
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="flex-shrink-0 contenido"
+      th:with="hasPassword=${user.password != null and !#strings.isEmpty(user.password)},
+               microsoftLinked=${identities != null and !identities.?[provider == 'microsoft'].isEmpty()}">
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1 class="h3 mb-0">Cuentas vinculadas</h1>
+                    <a th:href="@{/}" class="btn btn-outline-secondary btn-sm">Volver al inicio</a>
+                </div>
+
+                <!-- Alertas de estado -->
+                <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+                <div th:if="${param.linked}" class="alert alert-success">
+                    Cuenta externa vinculada correctamente.
+                </div>
+                <div th:if="${param.unlinked}" class="alert alert-info">
+                    Cuenta externa desvinculada correctamente.
+                </div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+                <div th:if="${oauth2Error}" class="alert alert-danger" th:text="${oauth2Error}"></div>
+                <div th:if="${param.error}" class="alert alert-danger">
+                    No se pudo completar la operación con la cuenta externa.
+                </div>
+
+                <!-- Tarjeta de perfil del usuario -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body d-flex align-items-center gap-3">
+                        <img th:if="${user.image != null and !#strings.isEmpty(user.image)}"
+                             th:src="${#strings.startsWith(user.image, 'http') ? user.image : '/uploads/' + user.image}"
+                             alt="Avatar del usuario"
+                             class="oauth-avatar">
+
+                        <div th:if="${user.image == null or #strings.isEmpty(user.image)}"
+                             class="oauth-avatar-placeholder"
+                             th:text="${(user.firstName != null and !#strings.isEmpty(user.firstName) ? #strings.substring(user.firstName, 0, 1) : '') +
+                                       (user.lastName != null and !#strings.isEmpty(user.lastName) ? #strings.substring(user.lastName, 0, 1) : '')}">
+                            U
+                        </div>
+
+                        <div class="flex-grow-1">
+                            <h2 class="h5 mb-1"
+                                th:text="${(user.firstName != null ? user.firstName : '') + ' ' + (user.lastName != null ? user.lastName : '')}">
+                                Nombre Usuario
+                            </h2>
+                            <p class="text-muted mb-2" th:text="${user.email}">usuario@correo.com</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Listado de identidades vinculadas -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white fw-semibold">
+                        Proveedores conectados
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${identities == null or #lists.isEmpty(identities)}" class="text-muted mb-0">
+                            No tienes ninguna cuenta externa vinculada todavía.
+                        </div>
+
+                        <div th:if="${identities != null and !#lists.isEmpty(identities)}" class="list-group list-group-flush">
+                            <div th:each="identity : ${identities}"
+                                 class="list-group-item px-0 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <!-- Icono Microsoft -->
+                                    <svg th:if="${identity.provider == 'microsoft'}"
+                                         class="provider-icon" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                        <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+                                        <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+                                        <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+                                        <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+                                    </svg>
+
+                                    <div>
+                                        <div class="fw-semibold text-capitalize" th:text="${identity.provider}">Microsoft</div>
+                                        <div class="small text-muted"
+                                             th:text="${identity.email != null ? identity.email : identity.providerUsername}">
+                                            cuenta@outlook.com
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Formulario para desvincular -->
+                                <div class="text-sm-end">
+                                    <form th:if="${hasPassword or #lists.size(identities) > 1}"
+                                          th:action="@{/accounts/unlink/{id}(id=${identity.id})}"
+                                          method="post"
+                                          onsubmit="return confirm('¿Seguro que quieres desvincular esta cuenta?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                                            Desvincular
+                                        </button>
+                                    </form>
+
+                                    <span th:if="${!hasPassword and #lists.size(identities) <= 1}"
+                                          class="badge text-bg-light border text-muted"
+                                          title="No puedes desvincular tu único método de acceso sin tener contraseña local">
+                                        Método principal requerido
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vincular nuevo proveedor -->
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white fw-semibold">
+                        Añadir método de acceso
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">
+                            Vincula tu cuenta de Microsoft para iniciar sesión más rápido sin usar contraseña.
+                        </p>
+
+                        <div th:if="${!microsoftLinked}">
+                            <a th:href="@{/accounts/link/microsoft}" class="btn btn-oauth2 btn-microsoft">
+                                <svg class="provider-icon" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+                                    <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+                                    <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+                                    <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+                                </svg>
+                                <span>Vincular cuenta de Microsoft</span>
+                            </a>
+                        </div>
+
+                        <div th:if="${microsoftLinked}" class="text-success small fw-semibold">
+                            Ya tienes una cuenta de Microsoft vinculada.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>
