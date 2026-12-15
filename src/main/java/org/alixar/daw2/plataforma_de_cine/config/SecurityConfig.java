@@ -48,8 +48,8 @@ public class SecurityConfig {
         http
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
-                        // Recursos estáticos, login, registro y errores públicos
-                        .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/uploads/**", "/login", "/register", "/register/**", "/error", "/error/**").permitAll()
+                        // Recursos estáticos, login y errores públicos
+                        .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/uploads/**", "/login", "/error", "/error/**").permitAll()
                         // Portada pública (si tampoco quieres que se vea sin login, quita "/" de aquí)
                         .requestMatchers("/").permitAll()
                         // Solo ADMIN

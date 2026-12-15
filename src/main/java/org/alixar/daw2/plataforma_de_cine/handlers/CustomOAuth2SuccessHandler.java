@@ -10,6 +10,8 @@ import org.alixar.daw2.plataforma_de_cine.oauth2.OAuth2UserInfo;
 import org.alixar.daw2.plataforma_de_cine.oauth2.OAuth2UserInfoFactory;
 import org.alixar.daw2.plataforma_de_cine.services.OAuth2AccountService;
 import org.alixar.daw2.plataforma_de_cine.services.SignInService;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
@@ -29,6 +31,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
 
     private final OAuth2AccountService accountService;
     private final SignInService signInService;
+    private final MessageSource messageSource;
 
     @Override
     public void onAuthenticationSuccess(
@@ -50,7 +53,10 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
                 User linkedUser = accountService.link(linkingUserId, info);
                 UserDetails userDetails = signInService.load(linkedUser.getEmail());
                 signInService.signIn(userDetails, request, response);
-                request.getSession().setAttribute(LINKING_SUCCESS_MESSAGE, "Cuenta externa vinculada correctamente.");
+                request.getSession().setAttribute(
+                        LINKING_SUCCESS_MESSAGE,
+                        getMessage("oauth2.success.linked")
+                );
             } catch (IllegalArgumentException | IllegalStateException ex) {
                 User currentUser = accountService.findUserById(linkingUserId);
                 UserDetails userDetails = signInService.load(currentUser.getEmail());
@@ -69,7 +75,7 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
             HttpSession newSession = request.getSession(true);
             newSession.setAttribute(
                     CustomOAuth2FailureHandler.OAUTH2_ERROR_MESSAGE,
-                    "No existe ninguna cuenta registrada con este correo."
+                    getMessage("oauth2.error.accountNotFound")
             );
             response.sendRedirect("/login");
             return;
@@ -79,5 +85,9 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
         UserDetails userDetails = signInService.load(user.get().getEmail());
         signInService.signIn(userDetails, request, response);
         response.sendRedirect("/");
+    }
+
+    private String getMessage(String code, Object... args) {
+        return messageSource.getMessage(code, args, LocaleContextHolder.getLocale());
     }
 }
