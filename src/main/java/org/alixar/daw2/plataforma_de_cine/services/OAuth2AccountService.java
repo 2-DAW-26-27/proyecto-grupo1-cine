@@ -7,6 +7,8 @@ import org.alixar.daw2.plataforma_de_cine.oauth2.OAuth2UserInfo;
 import org.alixar.daw2.plataforma_de_cine.repositories.UserIdentityRepository;
 import org.alixar.daw2.plataforma_de_cine.repositories.UserRepository;
 import org.hibernate.Hibernate;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +22,7 @@ public class OAuth2AccountService {
 
     private final UserIdentityRepository userIdentityRepository;
     private final UserRepository userRepository;
+    private final MessageSource messageSource;
 
     @Transactional(readOnly = true)
     public User findUserById(Long userId) {
@@ -81,7 +84,9 @@ public class OAuth2AccountService {
         if (existingExternal.isPresent()) {
             UserIdentity identity = existingExternal.get();
             if (!identity.getUser().getId().equals(userId)) {
-                throw new IllegalStateException("Esta cuenta de " + provider + " ya está vinculada a otro usuario.");
+                throw new IllegalStateException(
+                        getMessage("oauth2.error.accountAlreadyLinkedToOther", provider)
+                );
             }
             updateIdentityMetadata(identity, info);
             userIdentityRepository.save(identity);
@@ -90,7 +95,9 @@ public class OAuth2AccountService {
 
         // Regla 2: un usuario solo puede tener una cuenta de cada proveedor
         if (userIdentityRepository.existsByUserIdAndProvider(userId, provider)) {
-            throw new IllegalStateException("Ya tienes vinculada una cuenta de " + provider + ".");
+            throw new IllegalStateException(
+                    getMessage("oauth2.error.providerAlreadyLinked", provider)
+            );
         }
 
         UserIdentity newIdentity = buildIdentity(user, info);
@@ -102,10 +109,14 @@ public class OAuth2AccountService {
     public void unlink(Long userId, Long identityId) {
         User user = findUserById(userId);
         UserIdentity identity = userIdentityRepository.findById(identityId)
-                .orElseThrow(() -> new IllegalArgumentException("Identidad externa no encontrada."));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        getMessage("oauth2.error.identityNotFound")
+                ));
 
         if (!identity.getUser().getId().equals(userId)) {
-            throw new IllegalStateException("No tienes permiso para desvincular esta cuenta.");
+            throw new IllegalStateException(
+                    getMessage("oauth2.error.unlinkUnauthorized")
+            );
         }
 
         // Regla 3: no se puede desvincular el último método de acceso de un usuario sin contraseña
@@ -114,7 +125,8 @@ public class OAuth2AccountService {
 
         if (!hasPassword && linkedCount <= 1) {
             throw new IllegalStateException(
-                    "No puedes desvincular tu único método de acceso porque tu cuenta no tiene contraseña local.");
+                    getMessage("oauth2.error.cannotUnlinkOnlyAuthMethod")
+            );
         }
 
         userIdentityRepository.delete(identity);
@@ -152,5 +164,9 @@ public class OAuth2AccountService {
             return value;
         }
         return value.substring(0, maxLength);
+    }
+
+    private String getMessage(String code, Object... args) {
+        return messageSource.getMessage(code, args, LocaleContextHolder.getLocale());
     }
 }

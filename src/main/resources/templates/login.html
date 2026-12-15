@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('Login')}"></head>
+<head th:replace="~{fragments/head :: head(#{spring.security.ui.login.title})}"></head>
 <body class="d-flex flex-column h-100">
 <header th:replace="~{fragments/header :: header}"></header>
 
@@ -39,7 +39,7 @@
                     <button class="btn btn-primary w-100" type="submit" th:text="#{spring.security.ui.login.submit}"></button>
                 </form>
 
-                <div class="auth-divider">o</div>
+                <div class="auth-divider" th:text="#{spring.security.ui.login.or}">o</div>
 
                 <a th:href="@{/oauth2/authorization/microsoft}" class="btn btn-oauth2 btn-microsoft w-100">
                     <svg class="provider-icon" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -48,7 +48,7 @@
                         <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
                         <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
                     </svg>
-                    <span>Continuar con Microsoft</span>
+                    <span th:text="#{spring.security.ui.login.continueWithMicrosoft}">Continuar con Microsoft</span>
                 </a>
             </div>
         </div>

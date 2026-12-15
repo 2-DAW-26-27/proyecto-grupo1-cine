@@ -7,6 +7,8 @@ import org.alixar.daw2.plataforma_de_cine.handlers.CustomOAuth2SuccessHandler;
 import org.alixar.daw2.plataforma_de_cine.repositories.UserRepository;
 import org.alixar.daw2.plataforma_de_cine.services.OAuth2AccountService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
@@ -30,14 +32,17 @@ public class AccountController {
     private final OAuth2AccountService accountService;
     private final UserRepository userRepository;
     private final ClientRegistrationRepository clients;
+    private final MessageSource messageSource;
 
     public AccountController(
             OAuth2AccountService accountService,
             UserRepository userRepository,
-            @Autowired(required = false) ClientRegistrationRepository clients) {
+            @Autowired(required = false) ClientRegistrationRepository clients,
+            MessageSource messageSource) {
         this.accountService = accountService;
         this.userRepository = userRepository;
         this.clients = clients;
+        this.messageSource = messageSource;
     }
 
     @GetMapping
@@ -83,7 +88,10 @@ public class AccountController {
 
         String normalizedProvider = provider.toLowerCase();
         if (!getActiveProviders().contains(normalizedProvider)) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Proveedor no disponible: " + provider);
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    getMessage("accounts.error.providerUnavailable", provider)
+            );
             return "redirect:/accounts";
         }
 
@@ -102,7 +110,10 @@ public class AccountController {
         User user = getCurrentUser(authentication);
         try {
             accountService.unlink(user.getId(), id);
-            redirectAttributes.addFlashAttribute("successMessage", "Cuenta externa desvinculada correctamente.");
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    getMessage("accounts.success.unlinked")
+            );
         } catch (IllegalStateException | IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
@@ -125,5 +136,9 @@ public class AccountController {
             }
         }
         return providers;
+    }
+
+    private String getMessage(String code, Object... args) {
+        return messageSource.getMessage(code, args, LocaleContextHolder.getLocale());
     }
 }

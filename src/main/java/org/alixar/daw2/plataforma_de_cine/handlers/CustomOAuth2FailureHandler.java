@@ -4,7 +4,10 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -17,9 +20,12 @@ import java.io.IOException;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class CustomOAuth2FailureHandler implements AuthenticationFailureHandler {
 
     public static final String OAUTH2_ERROR_MESSAGE = "OAUTH2_ERROR_MESSAGE";
+
+    private final MessageSource messageSource;
 
     @Override
     public void onAuthenticationFailure(
@@ -45,7 +51,7 @@ public class CustomOAuth2FailureHandler implements AuthenticationFailureHandler 
 
     private String resolveErrorMessage(AuthenticationException exception) {
         if (exception instanceof DisabledException || exception.getCause() instanceof DisabledException) {
-            return "Tu cuenta de usuario está deshabilitada. Contacta con el administrador.";
+            return getMessage("oauth2.error.accountDisabledContactAdmin");
         }
 
         if (exception instanceof OAuth2AuthenticationException oauth2Ex) {
@@ -54,19 +60,24 @@ public class CustomOAuth2FailureHandler implements AuthenticationFailureHandler 
 
             return switch (errorCode) {
                 case "access_denied" ->
-                        "Has cancelado el inicio de sesión con el proveedor externo.";
+                        getMessage("oauth2.error.accessDenied");
                 case "invalid_client", "unauthorized_client" ->
-                        "Credenciales OAuth2 incorrectas o cliente no autorizado. Revisa la configuración del proveedor.";
+                        getMessage("oauth2.error.invalidClient");
                 case "user_disabled" ->
-                        "Tu cuenta de usuario está deshabilitada.";
-                default ->
-                        "No se pudo completar el inicio de sesión con el proveedor externo"
-                                + (error != null && error.getDescription() != null
-                                ? ": " + error.getDescription()
-                                : ".");
+                        getMessage("oauth2.error.accountDisabled");
+                default -> {
+                    if (error != null && error.getDescription() != null) {
+                        yield getMessage("oauth2.error.genericWithDescription", error.getDescription());
+                    }
+                    yield getMessage("oauth2.error.generic");
+                }
             };
         }
 
-        return "Error al autenticar con el proveedor externo. Inténtalo de nuevo.";
+        return getMessage("oauth2.error.authenticationFailed");
+    }
+
+    private String getMessage(String code, Object... args) {
+        return messageSource.getMessage(code, args, LocaleContextHolder.getLocale());
     }
 }
