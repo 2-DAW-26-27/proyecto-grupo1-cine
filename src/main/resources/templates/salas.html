@@ -87,7 +87,6 @@
                        th:text="#{msg.sala.proyector}">Proyector</a>
                     <span th:if="${sortField == 'proyector.marca'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
-                <th th:text="#{msg.sala.actions}">Acciones</th>
             </tr>
             </thead>
             <tbody>
@@ -98,19 +97,9 @@
                 <td th:text="${sala.tiene3D} ? '✓' : '✗'"></td>
                 <td th:text="${sala.encargado != null ? sala.encargado.nombre + ' ' + sala.encargado.primerApellido : ''}"></td>
                 <td th:text="${sala.proyector != null ? sala.proyector.marca + ' ' + sala.proyector.modelo : ''}"></td>
-                <td sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
-                    <a th:href="@{/salas/edit(id=${sala.id})}" class="btn btn-sm btn-primary"
-                       th:text="#{msg.sala.edit}">Editar</a>
-                    <form th:action="@{/salas/delete}" method="post" class="d-inline"
-                          th:onsubmit="'return confirm(\'' + #{msg.sala.delete.confirm} + '\');'">
-                        <input type="hidden" name="id" th:value="${sala.id}"/>
-                        <button type="submit" class="btn btn-sm btn-danger"
-                                th:text="#{msg.sala.delete}">Eliminar</button>
-                    </form>
-                </td>
             </tr>
             <tr th:if="${pageSalas != null and pageSalas.totalElements == 0}">
-                <td colspan="7" class="text-center" th:text="#{msg.sala.empty}">No hay salas</td>
+                <td colspan="6" class="text-center" th:text="#{msg.sala.empty}">No hay salas</td>
             </tr>
             </tbody>
         </table>
