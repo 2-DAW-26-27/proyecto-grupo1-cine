@@ -42,40 +42,41 @@
             <tr>
                 <th>
                     <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
-                    sortField='id',
-                    sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                        sortField='id',
+                        sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.actor.id}"></a>
                     <span th:if="${sortField == 'id'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
                 <th>
                     <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
-                    sortField='nombre',
-                    sortDir=${sortField == 'nombre' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                        sortField='nombre',
+                        sortDir=${sortField == 'nombre' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.actor.nombre}"></a>
                     <span th:if="${sortField == 'nombre'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
                 <th>
                     <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
-                    sortField='primerApellido',
-                    sortDir=${sortField == 'primerApellido' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                        sortField='primerApellido',
+                        sortDir=${sortField == 'primerApellido' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.actor.apellidos}"></a>
                     <span th:if="${sortField == 'primerApellido'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
                 <th>
                     <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
-                    sortField='fechaNacimiento',
-                    sortDir=${sortField == 'fechaNacimiento' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                        sortField='fechaNacimiento',
+                        sortDir=${sortField == 'fechaNacimiento' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.actor.fechaNacimiento}"></a>
                     <span th:if="${sortField == 'fechaNacimiento'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
                 <th>
                     <a th:href="@{/actores(nombre=${nombre}, nacionalidad=${nacionalidad}, size=${pageActores?.size},
-                    sortField='nacionalidad',
-                    sortDir=${sortField == 'nacionalidad' and sortDir == 'asc' ? 'desc' : 'asc'})}"
+                        sortField='nacionalidad',
+                        sortDir=${sortField == 'nacionalidad' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.actor.nacionalidad}"></a>
                     <span th:if="${sortField == 'nacionalidad'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
                 <th th:text="#{msg.actor.peliculas}"></th>
+                <th sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" th:text="#{msg.actor.actions}"></th>
             </tr>
             </thead>
             <tbody>
@@ -90,6 +91,17 @@
                     <ul th:if="${!#lists.isEmpty(actor.peliculas)}" class="mb-0 ps-3">
                         <li th:each="pelicula : ${actor.peliculas}" th:text="${pelicula.titulo}"></li>
                     </ul>
+                </td>
+                <td sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+                    <a th:href="@{/actores/edit(id=${actor.id})}" class="btn btn-primary btn-sm" th:text="#{msg.actor.edit}"></a>
+                    <form th:action="@{/actores/delete}" method="post" class="d-inline">
+                        <input type="hidden" name="id" th:value="${actor.id}"/>
+                        <button type="submit" class="btn btn-danger btn-sm"
+                                th:attr="data-confirm=#{msg.actor.confirm}"
+                                onclick="return confirm(this.dataset.confirm);"
+                                th:text="#{msg.actor.delete}">
+                        </button>
+                    </form>
                 </td>
             </tr>
             </tbody>
@@ -109,6 +121,7 @@
            sec:authorize="hasAnyRole('ADMIN', 'MANAGER')"
            th:text="#{msg.actor.add}"></a>
         <a th:href="@{/}" class="btn btn-secondary mt-3" th:text="#{msg.actor.returnback}"></a>
+    </div>
 </main>
 
 <footer th:replace="~{fragments/footer :: footer}"></footer>
