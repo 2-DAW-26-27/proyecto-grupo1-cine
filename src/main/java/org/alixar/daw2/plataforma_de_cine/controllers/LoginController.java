@@ -27,6 +27,8 @@ public class LoginController {
         if (oauth2Error != null) {
             model.addAttribute("oauth2Error", oauth2Error.toString());
             session.removeAttribute(CustomOAuth2FailureHandler.OAUTH2_ERROR_MESSAGE);
+
+
         }
 
         model.addAttribute("providers", getActiveProviders());
