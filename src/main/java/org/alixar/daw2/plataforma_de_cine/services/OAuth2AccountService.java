@@ -16,25 +16,70 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Servicio encargado de gestionar las identidades externas (OAuth2/OIDC)
+ * asociadas a los usuarios locales de la plataforma.
+ *
+ * Centraliza la resolución de usuarios durante el inicio de sesión externo,
+ * la vinculación y desvinculación manual de cuentas y la aplicación de las
+ * reglas de negocio e internacionalización de los mensajes de error.
+ */
 @Service
 @RequiredArgsConstructor
 public class OAuth2AccountService {
 
+    /**
+     * Repositorio JPA para consultar, persistir y eliminar identidades externas.
+     */
     private final UserIdentityRepository userIdentityRepository;
+
+    /**
+     * Repositorio JPA para localizar usuarios locales por identificador o correo electrónico.
+     */
     private final UserRepository userRepository;
+
+    /**
+     * Fuente de mensajes utilizada para resolver los textos de error según el idioma activo.
+     */
     private final MessageSource messageSource;
 
+    /**
+     * Busca un usuario local a partir de su identificador único.
+     *
+     * @param userId identificador del usuario a consultar.
+     * @return el {@link User} encontrado.
+     * @throws IllegalArgumentException si no existe ningún usuario con el identificador indicado.
+     */
     @Transactional(readOnly = true)
     public User findUserById(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado con id: " + userId));
     }
 
+    /**
+     * Obtiene la lista de identidades externas vinculadas a un usuario local,
+     * ordenadas alfabéticamente por el nombre del proveedor.
+     *
+     * @param userId identificador del usuario local.
+     * @return lista de {@link UserIdentity} asociadas al usuario.
+     */
     @Transactional(readOnly = true)
     public List<UserIdentity> findByUserId(Long userId) {
         return userIdentityRepository.findByUserIdOrderByProviderAsc(userId);
     }
 
+    /**
+     * Resuelve el usuario local correspondiente a una autenticación externa OAuth2.
+     *
+     * Primero busca una identidad existente por proveedor e identificador externo,
+     * actualizando sus metadatos e inicializando el usuario asociado si la encuentra.
+     * Si no existe, busca un usuario local por correo electrónico verificado y crea
+     * la vinculación automáticamente en caso de que el usuario aún no tenga ese proveedor.
+     * Si no hay ninguna coincidencia, devuelve un {@link Optional} vacío.
+     *
+     * @param info datos normalizados del usuario devueltos por el proveedor externo.
+     * @return un {@link Optional} con el {@link User} local resuelto, o vacío si no existe cuenta asociada.
+     */
     @Transactional
     public Optional<User> resolveUser(OAuth2UserInfo info) {
         String provider = info.getProvider().toLowerCase();
@@ -71,6 +116,20 @@ public class OAuth2AccountService {
         return Optional.empty();
     }
 
+    /**
+     * Vincula manualmente una cuenta externa al usuario local indicado.
+     *
+     * Impide que una misma identidad externa pertenezca a dos usuarios distintos
+     * (Regla 1) y que un usuario vincule más de una cuenta del mismo proveedor
+     * (Regla 2). Si la identidad ya pertenecía al propio usuario, actualiza sus
+     * metadatos y la conserva sin duplicar registros.
+     *
+     * @param userId identificador del usuario local que realiza la vinculación.
+     * @param info   datos normalizados de la cuenta externa a vincular.
+     * @return el {@link User} local actualizado con la vinculación.
+     * @throws IllegalArgumentException si el usuario indicado no existe.
+     * @throws IllegalStateException    si la cuenta externa ya pertenece a otro usuario o el usuario ya tiene ese proveedor vinculado.
+     */
     @Transactional
     public User link(Long userId, OAuth2UserInfo info) {
         User user = findUserById(userId);
@@ -105,6 +164,17 @@ public class OAuth2AccountService {
         return user;
     }
 
+    /**
+     * Desvincula una identidad externa perteneciente al usuario local indicado.
+     *
+     * Comprueba que la identidad exista, pertenezca al usuario autenticado y que
+     * no sea su único método de acceso si no dispone de contraseña local (Regla 3).
+     *
+     * @param userId     identificador del usuario local propietario de la identidad.
+     * @param identityId identificador de la identidad externa que se desea desvincular.
+     * @throws IllegalArgumentException si el usuario o la identidad externa no existen.
+     * @throws IllegalStateException    si la identidad no pertenece al usuario o es su único método de acceso.
+     */
     @Transactional
     public void unlink(Long userId, Long identityId) {
         User user = findUserById(userId);
@@ -132,6 +202,15 @@ public class OAuth2AccountService {
         userIdentityRepository.delete(identity);
     }
 
+    /**
+     * Construye una nueva instancia de {@link UserIdentity} a partir de los datos
+     * del usuario local y la información del proveedor externo, inicializando
+     * las fechas de vinculación y último acceso al instante actual.
+     *
+     * @param user usuario local al que se asociará la identidad.
+     * @param info datos normalizados del proveedor externo.
+     * @return nueva entidad {@link UserIdentity} lista para persistirse.
+     */
     private UserIdentity buildIdentity(User user, OAuth2UserInfo info) {
         LocalDateTime now = LocalDateTime.now();
         return UserIdentity.builder()
@@ -146,6 +225,13 @@ public class OAuth2AccountService {
                 .build();
     }
 
+    /**
+     * Actualiza la fecha de último inicio de sesión y los metadatos no vacíos
+     * (nombre de usuario, correo electrónico y URL del avatar) de una identidad existente.
+     *
+     * @param identity identidad externa existente que se va a actualizar.
+     * @param info     datos actualizados recibidos desde el proveedor externo.
+     */
     private void updateIdentityMetadata(UserIdentity identity, OAuth2UserInfo info) {
         identity.setLastLoginAt(LocalDateTime.now());
         if (info.getUsername() != null && !info.getUsername().isBlank()) {
@@ -159,6 +245,13 @@ public class OAuth2AccountService {
         }
     }
 
+    /**
+     * Recorta una cadena de texto si supera la longitud máxima permitida.
+     *
+     * @param value     cadena original, puede ser null.
+     * @param maxLength longitud máxima permitida.
+     * @return la cadena original si es null o no supera el límite, o la subcadena recortada.
+     */
     private String truncate(String value, int maxLength) {
         if (value == null || value.length() <= maxLength) {
             return value;
@@ -166,6 +259,14 @@ public class OAuth2AccountService {
         return value.substring(0, maxLength);
     }
 
+    /**
+     * Obtiene un mensaje traducido desde {@link #messageSource} usando el idioma activo
+     * en {@link LocaleContextHolder}.
+     *
+     * @param code clave del mensaje en los ficheros de propiedades.
+     * @param args argumentos opcionales para sustituir los marcadores del mensaje.
+     * @return texto traducido correspondiente a la clave y al idioma actual.
+     */
     private String getMessage(String code, Object... args) {
         return messageSource.getMessage(code, args, LocaleContextHolder.getLocale());
     }

@@ -21,18 +21,58 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.util.Optional;
 
+
 @Component
 @RequiredArgsConstructor
 public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
+    /**
+     * Atributo de sesión que almacena el identificador del usuario local que está
+     * vinculando una cuenta externa desde {@code /accounts}.
+     */
     public static final String LINKING_USER_ID = "OAUTH2_LINKING_USER_ID";
+
+    /**
+     * Atributo de sesión utilizado para transmitir el mensaje de error cuando falla
+     * la vinculación de una cuenta externa.
+     */
     public static final String LINKING_ERROR_MESSAGE = "OAUTH2_LINKING_ERROR";
+
+    /**
+     * Atributo de sesión utilizado para transmitir el mensaje de confirmación cuando
+     * una cuenta externa se vincula correctamente.
+     */
     public static final String LINKING_SUCCESS_MESSAGE = "OAUTH2_LINKING_SUCCESS";
 
+    /**
+     * Servicio encargado de resolver, consultar y vincular identidades externas con usuarios locales.
+     */
     private final OAuth2AccountService accountService;
+
+    /**
+     * Servicio auxiliar para cargar {@link UserDetails}, establecer la sesión local y cerrarla.
+     */
     private final SignInService signInService;
+
+    /**
+     * Fuente de mensajes utilizada para resolver los textos de respuesta según el idioma activo.
+     */
     private final MessageSource messageSource;
 
+    /**
+     * Procesa el resultado de una autenticación OAuth2 exitosa.
+     *
+     * Obtiene el proveedor y los atributos del usuario a partir de {@link OAuth2AuthenticationToken}
+     * y ejecuta el flujo correspondiente según si el usuario estaba vinculando una cuenta (Caso A),
+     * no existe en la base de datos (Caso C) o inicia sesión de forma normal (Caso B).
+     *
+     *
+     * @param request        petición HTTP asociada al retorno del flujo OAuth2.
+     * @param response       respuesta HTTP utilizada para redirigir al usuario.
+     * @param authentication objeto de autenticación OAuth2 generado por Spring Security.
+     * @throws IOException      si ocurre un error de entrada/salida al realizar la redirección.
+     * @throws ServletException si ocurre un error general del servlet durante el procesamiento.
+     */
     @Override
     public void onAuthenticationSuccess(
             HttpServletRequest request,
@@ -87,6 +127,14 @@ public class CustomOAuth2SuccessHandler implements AuthenticationSuccessHandler 
         response.sendRedirect("/");
     }
 
+    /**
+     * Obtiene un mensaje traducido desde {@link #messageSource} usando el idioma activo
+     * en {@link LocaleContextHolder}.
+     *
+     * @param code clave del mensaje en los ficheros de propiedades.
+     * @param args argumentos opcionales para sustituir los marcadores del mensaje.
+     * @return texto traducido correspondiente a la clave y al idioma actual.
+     */
     private String getMessage(String code, Object... args) {
         return messageSource.getMessage(code, args, LocaleContextHolder.getLocale());
     }
