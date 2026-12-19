@@ -1,9 +1,11 @@
 package org.alixar.daw2.plataforma_de_cine.services;
 
 import lombok.RequiredArgsConstructor;
+import org.alixar.daw2.plataforma_de_cine.entities.Role;
 import org.alixar.daw2.plataforma_de_cine.entities.User;
 import org.alixar.daw2.plataforma_de_cine.entities.UserIdentity;
 import org.alixar.daw2.plataforma_de_cine.oauth2.OAuth2UserInfo;
+import org.alixar.daw2.plataforma_de_cine.repositories.RoleRepository;
 import org.alixar.daw2.plataforma_de_cine.repositories.UserIdentityRepository;
 import org.alixar.daw2.plataforma_de_cine.repositories.UserRepository;
 import org.hibernate.Hibernate;
@@ -13,20 +15,28 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Servicio encargado de gestionar las identidades externas (OAuth2/OIDC)
  * asociadas a los usuarios locales de la plataforma.
  *
- * Centraliza la resolución de usuarios durante el inicio de sesión externo,
- * la vinculación y desvinculación manual de cuentas y la aplicación de las
- * reglas de negocio e internacionalización de los mensajes de error.
+ * Centraliza la resolución y el alta automática de usuarios durante el inicio
+ * de sesión externo, la vinculación y desvinculación manual de cuentas y la
+ * aplicación de las reglas de negocio e internacionalización de los mensajes de error.
  */
 @Service
 @RequiredArgsConstructor
 public class OAuth2AccountService {
+
+    /**
+     * Nombre del rol por defecto asignado a los usuarios creados automáticamente
+     * al iniciar sesión por primera vez mediante un proveedor OAuth2.
+     */
+    private static final String DEFAULT_ROLE = "ROLE_USER";
 
     /**
      * Repositorio JPA para consultar, persistir y eliminar identidades externas.
@@ -34,9 +44,15 @@ public class OAuth2AccountService {
     private final UserIdentityRepository userIdentityRepository;
 
     /**
-     * Repositorio JPA para localizar usuarios locales por identificador o correo electrónico.
+     * Repositorio JPA para localizar y persistir usuarios locales.
      */
     private final UserRepository userRepository;
+
+    /**
+     * Repositorio JPA utilizado para obtener el rol por defecto al dar de alta
+     * un usuario nuevo desde OAuth2.
+     */
+    private final RoleRepository roleRepository;
 
     /**
      * Fuente de mensajes utilizada para resolver los textos de error según el idioma activo.
@@ -73,12 +89,14 @@ public class OAuth2AccountService {
      *
      * Primero busca una identidad existente por proveedor e identificador externo,
      * actualizando sus metadatos e inicializando el usuario asociado si la encuentra.
-     * Si no existe, busca un usuario local por correo electrónico verificado y crea
-     * la vinculación automáticamente en caso de que el usuario aún no tenga ese proveedor.
-     * Si no hay ninguna coincidencia, devuelve un {@link Optional} vacío.
+     * Si no existe y el proveedor devuelve un correo electrónico, busca un usuario local
+     * por ese correo (vinculándolo solo si el correo está verificado). Si tampoco existe
+     * ningún usuario con ese correo, crea una nueva cuenta local con rol por defecto,
+     * contraseña nula y la identidad externa vinculada.
      *
      * @param info datos normalizados del usuario devueltos por el proveedor externo.
-     * @return un {@link Optional} con el {@link User} local resuelto, o vacío si no existe cuenta asociada.
+     * @return un {@link Optional} con el {@link User} local resuelto o recién creado, o vacío si no es posible resolverlo.
+     * @throws IllegalStateException si no existe el rol por defecto configurado en la base de datos.
      */
     @Transactional
     public Optional<User> resolveUser(OAuth2UserInfo info) {
@@ -98,22 +116,30 @@ public class OAuth2AccountService {
             return Optional.of(user);
         }
 
-        // 2. Buscar usuario local por email si el proveedor garantiza que está verificado
         String email = info.getEmail();
-        if (email != null && !email.isBlank() && info.isEmailVerified()) {
-            Optional<User> existingUser = userRepository.findByEmail(email.trim());
-            if (existingUser.isPresent()) {
-                User user = existingUser.get();
-                if (!userIdentityRepository.existsByUserIdAndProvider(user.getId(), provider)) {
-                    UserIdentity newIdentity = buildIdentity(user, info);
-                    userIdentityRepository.save(newIdentity);
-                }
-                return Optional.of(user);
+        if (email == null || email.isBlank()) {
+            return Optional.empty();
+        }
+        String normalizedEmail = email.trim();
+
+        // 2. Buscar usuario local por email (si ya existe, solo vincular si está verificado)
+        Optional<User> existingUser = userRepository.findByEmail(normalizedEmail);
+        if (existingUser.isPresent()) {
+            if (!info.isEmailVerified()) {
+                return Optional.empty();
             }
+            User user = existingUser.get();
+            if (!userIdentityRepository.existsByUserIdAndProvider(user.getId(), provider)) {
+                UserIdentity newIdentity = buildIdentity(user, info);
+                userIdentityRepository.save(newIdentity);
+            }
+            return Optional.of(user);
         }
 
-        // 3. No existe coincidencia -> devolver vacío
-        return Optional.empty();
+        // 3. No existe ningún usuario con ese correo -> crear usuario local y vincular identidad
+        User savedUser = userRepository.save(createUserFromOAuth2(normalizedEmail, info));
+        userIdentityRepository.save(buildIdentity(savedUser, info));
+        return Optional.of(savedUser);
     }
 
     /**
@@ -200,6 +226,54 @@ public class OAuth2AccountService {
         }
 
         userIdentityRepository.delete(identity);
+    }
+
+    /**
+     * Crea una nueva instancia de {@link User} a partir de los datos devueltos por
+     * el proveedor externo, con la cuenta habilitada, contraseña nula y el rol por defecto.
+     * Ajusta la longitud de nombre, apellidos e imagen a los límites definidos en la entidad.
+     *
+     * @param email correo electrónico normalizado del usuario externo.
+     * @param info  datos normalizados del proveedor externo.
+     * @return nueva entidad {@link User} lista para persistirse.
+     * @throws IllegalStateException si no existe el rol {@link #DEFAULT_ROLE} en la base de datos.
+     */
+    private User createUserFromOAuth2(String email, OAuth2UserInfo info) {
+        String[] nameParts = splitFullName(info.getName(), email);
+
+        Role defaultRole = roleRepository.findByName(DEFAULT_ROLE)
+                .orElseThrow(() -> new IllegalStateException("Rol por defecto no encontrado: " + DEFAULT_ROLE));
+
+        User newUser = new User();
+        newUser.setEmail(email);
+        newUser.setPassword(null);
+        newUser.setEnabled(true);
+        newUser.setFirstName(truncate(nameParts[0], 50));
+        newUser.setLastName(truncate(nameParts[1], 50));
+        newUser.setImage(truncate(info.getAvatarUrl(), 255));
+        newUser.setRoles(new HashSet<>(Set.of(defaultRole)));
+        return newUser;
+    }
+
+    /**
+     * Separa un nombre completo en nombre y apellidos usando el primer espacio como divisor.
+     * Si el nombre está vacío o es null, utiliza la parte local del correo electrónico como nombre.
+     *
+     * @param fullName nombre completo recibido del proveedor externo.
+     * @param email    correo electrónico de respaldo cuando no hay nombre disponible.
+     * @return arreglo de dos posiciones con el nombre en el índice 0 y los apellidos en el índice 1.
+     */
+    private String[] splitFullName(String fullName, String email) {
+        String fallback = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
+        String cleanName = (fullName != null && !fullName.isBlank()) ? fullName.trim() : fallback;
+        int firstSpace = cleanName.indexOf(' ');
+        if (firstSpace == -1) {
+            return new String[]{cleanName, ""};
+        }
+        return new String[]{
+                cleanName.substring(0, firstSpace).trim(),
+                cleanName.substring(firstSpace + 1).trim()
+        };
     }
 
     /**
