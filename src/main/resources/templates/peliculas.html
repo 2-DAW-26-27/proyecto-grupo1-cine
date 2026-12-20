@@ -22,6 +22,10 @@
             <input type="text" name="titulo" th:value="${titulo}" class="form-control"
                    th:placeholder="#{msg.pelicula.titulo}"/>
         </div>
+        <div class="col-auto d-flex align-items-center gap-2">
+            <label for="fechaDesde" class="form-label mb-0" th:text="#{msg.pelicula.fechaDesde}"></label>
+            <input type="date" id="fechaDesde" name="fechaDesde" th:value="${fechaDesde}" class="form-control"/>
+        </div>
         <div class="col-auto">
             <select name="mayorEdad" class="form-select">
                 <option value="" th:text="#{msg.pelicula.mayorEdad} + ': ' + #{msg.common.all}"></option>
@@ -47,14 +51,14 @@
             <thead>
             <tr>
                 <th>
-                    <a th:href="@{/peliculas(titulo=${titulo}, mayorEdad=${mayorEdad}, size=${pagePeliculas?.size},
+                    <a th:href="@{/peliculas(titulo=${titulo}, mayorEdad=${mayorEdad}, fechaDesde=${fechaDesde}, size=${pagePeliculas?.size},
                     sortField='id',
                     sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.pelicula.id}"></a>
                     <span th:if="${sortField == 'id'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
                 <th>
-                    <a th:href="@{/peliculas(titulo=${titulo}, mayorEdad=${mayorEdad}, size=${pagePeliculas?.size},
+                    <a th:href="@{/peliculas(titulo=${titulo}, mayorEdad=${mayorEdad}, fechaDesde=${fechaDesde}, size=${pagePeliculas?.size},
                     sortField='titulo',
                     sortDir=${sortField == 'titulo' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.pelicula.titulo}"></a>
@@ -62,14 +66,14 @@
                 </th>
                 <th th:text="#{msg.pelicula.sinopsis}"></th>
                 <th class="text-nowrap">
-                    <a th:href="@{/peliculas(titulo=${titulo}, mayorEdad=${mayorEdad}, size=${pagePeliculas?.size},
+                    <a th:href="@{/peliculas(titulo=${titulo}, mayorEdad=${mayorEdad}, fechaDesde=${fechaDesde}, size=${pagePeliculas?.size},
                     sortField='fechaEstreno',
                     sortDir=${sortField == 'fechaEstreno' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.pelicula.fechaEstreno}"></a>
                     <span th:if="${sortField == 'fechaEstreno'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
                 <th class="text-nowrap">
-                    <a th:href="@{/peliculas(titulo=${titulo}, mayorEdad=${mayorEdad}, size=${pagePeliculas?.size},
+                    <a th:href="@{/peliculas(titulo=${titulo}, mayorEdad=${mayorEdad}, fechaDesde=${fechaDesde}, size=${pagePeliculas?.size},
                     sortField='mayorEdad',
                     sortDir=${sortField == 'mayorEdad' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.pelicula.mayorEdad}"></a>
@@ -119,7 +123,7 @@
 
     <nav th:if="${pagePeliculas != null and pagePeliculas.totalPages > 1}" class="mt-2">
         <a th:each="i : ${#numbers.sequence(0, pagePeliculas.totalPages - 1)}"
-           th:href="@{/peliculas(page=${i}, size=${pagePeliculas.size}, titulo=${titulo}, mayorEdad=${mayorEdad},
+           th:href="@{/peliculas(page=${i}, size=${pagePeliculas.size}, titulo=${titulo}, mayorEdad=${mayorEdad}, fechaDesde=${fechaDesde},
                     sortField=${sortField}, sortDir=${sortDir})}"
            th:text="${i + 1}"
            class="btn btn-sm btn-outline-primary me-1"
