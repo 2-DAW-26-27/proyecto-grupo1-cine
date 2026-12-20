@@ -24,6 +24,10 @@
                        th:placeholder="#{msg.sala.numero}"/>
             </div>
             <div class="col-auto">
+                <input type="number" name="capacidadMin" th:value="${capacidadMin}" class="form-control"
+                       th:placeholder="#{msg.sala.capacidadMin}"/>
+            </div>
+            <div class="col-auto">
                 <select name="tiene3D" class="form-select">
                     <option value="" th:text="#{msg.sala.tiene3D} + ': ' + #{msg.common.all}"></option>
                     <option value="true" th:text="#{msg.sala.tiene3D} + ': ' + #{msg.common.yes}"
@@ -45,42 +49,42 @@
             <thead>
             <tr>
                 <th>
-                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, size=${pageSalas?.size},
+                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, capacidadMin=${capacidadMin}, size=${pageSalas?.size},
                     sortField='id',
                     sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.sala.id}">ID</a>
                     <span th:if="${sortField == 'id'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
                 <th>
-                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, size=${pageSalas?.size},
+                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, capacidadMin=${capacidadMin}, size=${pageSalas?.size},
                     sortField='numeroSala',
                     sortDir=${sortField == 'numeroSala' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.sala.numero}">Número</a>
                     <span th:if="${sortField == 'numeroSala'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
                 <th>
-                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, size=${pageSalas?.size},
+                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, capacidadMin=${capacidadMin}, size=${pageSalas?.size},
                     sortField='capacidad',
                     sortDir=${sortField == 'capacidad' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.sala.capacidad}">Capacidad</a>
                     <span th:if="${sortField == 'capacidad'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
                 <th>
-                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, size=${pageSalas?.size},
+                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, capacidadMin=${capacidadMin}, size=${pageSalas?.size},
                     sortField='tiene3D',
                     sortDir=${sortField == 'tiene3D' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.sala.tiene3D}">3D</a>
                     <span th:if="${sortField == 'tiene3D'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
                 <th>
-                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, size=${pageSalas?.size},
+                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, capacidadMin=${capacidadMin}, size=${pageSalas?.size},
                     sortField='encargado.nombre',
                     sortDir=${sortField == 'encargado.nombre' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.sala.encargado}">Encargado</a>
                     <span th:if="${sortField == 'encargado.nombre'}" th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
                 </th>
                 <th>
-                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, size=${pageSalas?.size},
+                    <a th:href="@{/salas(numero=${numero}, tiene3D=${tiene3D}, capacidadMin=${capacidadMin}, size=${pageSalas?.size},
                     sortField='proyector.marca',
                     sortDir=${sortField == 'proyector.marca' and sortDir == 'asc' ? 'desc' : 'asc'})}"
                        th:text="#{msg.sala.proyector}">Proyector</a>
@@ -117,7 +121,7 @@
 
         <nav th:if="${pageSalas != null and pageSalas.totalPages > 1}" class="mt-2">
             <a th:each="i : ${#numbers.sequence(0, pageSalas.totalPages - 1)}"
-               th:href="@{/salas(page=${i}, size=${pageSalas.size}, numero=${numero}, tiene3D=${tiene3D},
+               th:href="@{/salas(page=${i}, size=${pageSalas.size}, numero=${numero}, tiene3D=${tiene3D}, capacidadMin=${capacidadMin},
                     sortField=${sortField}, sortDir=${sortDir})}"
                th:text="${i + 1}"
                class="btn btn-sm btn-outline-primary me-1"

@@ -55,6 +55,7 @@ public class SalaController {
     public String listSalas(
             @RequestParam(required = false) Integer numero,
             @RequestParam(required = false) Boolean tiene3D,
+            @RequestParam(required = false) Integer capacidadMin,
             @RequestParam(defaultValue = "numeroSala") String sortField,
             @RequestParam(defaultValue = "asc") String sortDir,
             @RequestParam(defaultValue = "0") int page,
@@ -68,14 +69,15 @@ public class SalaController {
         page = Math.max(page, 0);
         size = Math.max(size, 1);
 
-        logger.info("Listando salas: numero={}, tiene3D={}, sort={} {}, page={}",
-                numero, tiene3D, sortField, sortDir, page);
+        logger.info("Listando salas: numero={}, tiene3D={}, capacidadMin={}, sort={} {}, page={}",
+                numero, tiene3D, capacidadMin, sortField, sortDir, page);
         Page<Sala> pageSalas = null;
         try {
             Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortField);
             Pageable pageable = PageRequest.of(page, size, sort);
             Specification<Sala> spec = SalaSpecifications.hasNumero(numero)
-                    .and(SalaSpecifications.hasTiene3D(tiene3D));
+                    .and(SalaSpecifications.hasTiene3D(tiene3D))
+                    .and(SalaSpecifications.hasCapacidadMin(capacidadMin));
             pageSalas = salaRepository.findAll(spec, pageable);
         } catch (DataAccessException e) {
             logger.error("Error al listar salas: {}", e.getMessage());
@@ -85,6 +87,7 @@ public class SalaController {
         model.addAttribute("pageSalas", pageSalas);
         model.addAttribute("numero", numero);
         model.addAttribute("tiene3D", tiene3D);
+        model.addAttribute("capacidadMin", capacidadMin);
         model.addAttribute("sortField", sortField);
         model.addAttribute("sortDir", sortDir);
         return "salas";

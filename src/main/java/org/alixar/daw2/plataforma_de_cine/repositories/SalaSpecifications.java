@@ -16,6 +16,14 @@ public class SalaSpecifications {
         return (root, query, cb) -> cb.equal(root.get("numeroSala"), numero);
     }
 
+    // Salas con una capacidad igual o mayor a la indicada
+    public static Specification<Sala> hasCapacidadMin(Integer capacidadMin) {
+        if (capacidadMin == null) {
+            return (root, query, cb) -> cb.conjunction();
+        }
+        return (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("capacidad"), capacidadMin);
+    }
+
     public static Specification<Sala> hasTiene3D(Boolean tiene3D) {
         if (tiene3D == null) {
             return (root, query, cb) -> cb.conjunction();
