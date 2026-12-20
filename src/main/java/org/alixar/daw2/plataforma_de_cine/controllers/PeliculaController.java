@@ -6,6 +6,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.format.annotation.DateTimeFormat;
 import jakarta.validation.Valid;
 import org.alixar.daw2.plataforma_de_cine.entities.Pelicula;
 import org.alixar.daw2.plataforma_de_cine.repositories.ActorRepository;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -57,6 +59,7 @@ public class PeliculaController {
     public String listPeliculas(
             @RequestParam(required = false) String titulo,
             @RequestParam(required = false) Boolean mayorEdad,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
             @RequestParam(defaultValue = "titulo") String sortField,
             @RequestParam(defaultValue = "asc") String sortDir,
             @RequestParam(defaultValue = "0") int page,
@@ -70,14 +73,15 @@ public class PeliculaController {
         page = Math.max(page, 0);
         size = Math.max(size, 1);
 
-        logger.info("Listando peliculas: titulo={}, mayorEdad={}, sort={} {}, page={}",
-                titulo, mayorEdad, sortField, sortDir, page);
+        logger.info("Listando peliculas: titulo={}, mayorEdad={}, fechaDesde={}, sort={} {}, page={}",
+                titulo, mayorEdad, fechaDesde, sortField, sortDir, page);
         Page<Pelicula> pagePeliculas = null;
         try {
             Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortField);
             Pageable pageable = PageRequest.of(page, size, sort);
             Specification<Pelicula> spec = PeliculaSpecifications.hasTitulo(titulo)
-                    .and(PeliculaSpecifications.hasMayorEdad(mayorEdad));
+                    .and(PeliculaSpecifications.hasMayorEdad(mayorEdad))
+                    .and(PeliculaSpecifications.hasFechaDesde(fechaDesde));
             pagePeliculas = peliculaRepository.findAll(spec, pageable);
         } catch (DataAccessException e) {
             logger.error("Error al listar peliculas: {}", e.getMessage());
@@ -87,6 +91,7 @@ public class PeliculaController {
         model.addAttribute("pagePeliculas", pagePeliculas);
         model.addAttribute("titulo", titulo);
         model.addAttribute("mayorEdad", mayorEdad);
+        model.addAttribute("fechaDesde", fechaDesde);
         model.addAttribute("sortField", sortField);
         model.addAttribute("sortDir", sortDir);
         return "peliculas";
